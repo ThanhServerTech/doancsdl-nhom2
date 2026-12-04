@@ -9,6 +9,8 @@ Gạch `[x]` khi đã **chạy test và được người khác review**.
 - [x] ERD, chuẩn hóa 3NF, `01_schema.sql`
 - [x] `sp_DangKyHocPhan`, `sp_HuyDangKy` + test (có đồng thời)
 - [x] Khung Django + luồng đăng ký/hủy mẫu, `build_db.py`, `check_progress.py`
+- [ ] 3 SP mẫu `sp_ThemSinhVien/SuaSinhVien/XoaSinhVien` (trong `05`) + `tests/test_crud_sinhvien.py` — đã chạy test, chờ review
+- [ ] `fn_QuyDoiDiem4` + `fn_TinhGPA` (trong `03`, chuyển từ TV5) + `tests/test_fn_tinhgpa.py` — đã chạy test, chờ review
 - [ ] Chốt ERD cuối tuần 1 với cả nhóm (họp)
 - [ ] Chuẩn bị kịch bản so sánh **có/không khóa dòng** cho demo (dùng DB riêng, bỏ `FOR UPDATE` + CHECK sĩ số) và nêu isolation level InnoDB (mặc định REPEATABLE READ)
 - [ ] Giải thích được `SELECT ... FOR UPDATE`, thứ tự khóa SINHVIEN → LOPHOCPHAN, vì sao không deadlock
@@ -23,7 +25,7 @@ Gạch `[x]` khi đã **chạy test và được người khác review**.
 
 **TV3 – Quân** (file: `02`, `03`, `05`, `tests/`, `scripts/seed_data.py`)
 - [ ] Review/test lại 4 function mẫu (`fn_DaDatMon`, `fn_DaQuaMonTienQuyet`, `fn_TongTinChi`, `fn_TrungLich`)
-- [ ] 12 SP thêm/sửa/xóa (SinhVien, MonHoc, LopHocPhan, LichHoc) + `sp_NhapDiem`
+- [ ] 9 SP thêm/sửa/xóa (MonHoc, LopHocPhan, LichHoc) theo mẫu 3 SP SinhVien của TV1 + `sp_NhapDiem`
 - [ ] `scripts/seed_data.py` sinh dữ liệu lớn (≈ 5 khoa, 200 SV, 20 GV, 40 môn, 60 lớp, vài nghìn đăng ký), có ca gài lỗi
 - [ ] Mở rộng `tests/`: mỗi quy tắc 1–9 có ca đúng + ca sai
 
@@ -32,8 +34,8 @@ Gạch `[x]` khi đã **chạy test và được người khác review**.
 - [ ] Hàm `db.py` cho các SP của TV3; CRUD danh mục; trang nhập điểm giảng viên
 - [ ] Ghép mã các module, giữ `main` chạy được
 
-**TV5 – Nhi** (file: `07`, `fn_TinhGPA`, `templates/`, báo cáo, slide)
-- [ ] `fn_TinhGPA` (chốt thang quy đổi và có tính môn rớt hay không, ghi vào báo cáo)
+**TV5 – Nhi** (file: `07`, `templates/`, báo cáo, slide)
+- [ ] Ghi vào báo cáo hai quy ước GPA đã chốt trong `03_functions.sql` (thang 4 theo điểm chữ; môn học lại lấy điểm cao nhất, môn rớt vẫn nằm trong mẫu số) — `fn_TinhGPA` do TV1 viết
 - [ ] 3 view + `sp_ThongKeSiSo`, `sp_XepHangGPA` (RANK)
 - [ ] Giao diện: thời khóa biểu, lớp còn chỗ, bảng điểm, thống kê
 - [ ] Báo cáo Word + slide thuyết trình theo kịch bản demo

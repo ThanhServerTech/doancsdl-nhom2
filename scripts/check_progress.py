@@ -23,7 +23,7 @@ EXPECTED = [
     ("PROCEDURE", "sp_DangKyHocPhan", "TV1"),
     ("PROCEDURE", "sp_HuyDangKy", "TV1"),
 ] + [
-    ("PROCEDURE", f"sp_{a}{b}", "TV3")
+    ("PROCEDURE", f"sp_{a}{b}", "TV1" if b == "SinhVien" else "TV3")   # 3 SP SinhVien: TV1 viết mẫu
     for b in ("SinhVien", "MonHoc", "LopHocPhan", "LichHoc")
     for a in ("Them", "Sua", "Xoa")
 ] + [
@@ -31,7 +31,8 @@ EXPECTED = [
     ("FUNCTION", "fn_TongTinChi", "TV3"),
     ("FUNCTION", "fn_DaQuaMonTienQuyet", "TV3"),
     ("FUNCTION", "fn_TrungLich", "TV3"),
-    ("FUNCTION", "fn_TinhGPA", "TV5"),
+    ("FUNCTION", "fn_TinhGPA", "TV1"),          # chuyển từ TV5 sang TV1
+    ("FUNCTION", "fn_QuyDoiDiem4", "TV1"),
     ("TRIGGER", "trg_KiemTraSiSo", "TV2"),
     ("TRIGGER", "trg_CapNhatSiSo_Insert", "TV2"),
     ("TRIGGER", "trg_CapNhatSiSo_Delete", "TV2"),

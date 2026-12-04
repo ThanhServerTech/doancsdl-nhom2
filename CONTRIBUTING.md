@@ -6,11 +6,11 @@
 
    | Người | File sở hữu |
    |---|---|
-   | TV1 | `database/01_schema.sql`, `04_procedures_core.sql`, `docs/ERD*`, `docs/CHUAN_HOA_3NF.md`, `config/`, khung dự án |
+   | TV1 | `database/01_schema.sql`, `04_procedures_core.sql`, `docs/ERD*`, `docs/CHUAN_HOA_3NF.md`, `config/`, khung dự án; `fn_TinhGPA` + `fn_QuyDoiDiem4` (trong `03`) và 3 SP mẫu `sp_ThemSinhVien/SuaSinhVien/XoaSinhVien` (trong `05`) |
    | TV2 | `database/06_triggers.sql`, `08_indexes.sql`, `09_roles_permissions.sql`, `database/backup_restore/` |
-   | TV3 | `database/03_functions.sql` (trừ `fn_TinhGPA`), `05_procedures_crud.sql`, `02_seed_min.sql`, `scripts/seed_data.py`, `tests/` |
+   | TV3 | `database/03_functions.sql` (trừ `fn_TinhGPA`, `fn_QuyDoiDiem4`), `05_procedures_crud.sql` (trừ 3 SP sinh viên mẫu của TV1), `02_seed_min.sql`, `scripts/seed_data.py`, `tests/` |
    | TV4 | `dangky/db.py`, `dangky/views.py`, `dangky/urls.py` (logic ứng dụng) |
-   | TV5 | `database/07_views_reports.sql`, `fn_TinhGPA`, `dangky/templates/`, `docs/` báo cáo + slide |
+   | TV5 | `database/07_views_reports.sql`, `dangky/templates/`, `docs/` báo cáo + slide |
 
    Cần sửa file của người khác? **Nhắn người đó** (hoặc mở Issue), đừng tự sửa.
 2. **Không bao giờ commit thẳng vào `main`.** Mỗi việc một nhánh, xong thì mở Pull Request (PR). TV1 hoặc TV2 duyệt rồi mới gộp.
