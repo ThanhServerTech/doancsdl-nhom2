@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 03_functions.sql
 -- Người phụ trách: TV3 (fn_TongTinChi, fn_DaQuaMonTienQuyet, fn_TrungLich, fn_DaDatMon)
---                  TV5 (fn_TinhGPA)
+--                  TV1 (fn_TinhGPA, fn_QuyDoiDiem4 - việc này đã chuyển từ TV5 sang TV1)
 -- TV1 đã viết BẢN MẪU cho các hàm của TV3 để sp_DangKyHocPhan chạy được ngay.
 -- TV3: đọc, hiểu, test lại và hoàn thiện/mở rộng - đây là phần bạn phải tự giải thích khi bảo vệ.
 -- Lưu ý: khai báo READS SQL DATA (nếu không, MySQL bật binary log sẽ báo lỗi 1418).
@@ -12,6 +12,8 @@ DROP FUNCTION IF EXISTS fn_DaDatMon;
 DROP FUNCTION IF EXISTS fn_DaQuaMonTienQuyet;
 DROP FUNCTION IF EXISTS fn_TongTinChi;
 DROP FUNCTION IF EXISTS fn_TrungLich;
+DROP FUNCTION IF EXISTS fn_TinhGPA;
+DROP FUNCTION IF EXISTS fn_QuyDoiDiem4;
 
 DELIMITER $$
 
@@ -77,12 +79,58 @@ BEGIN
   );
 END$$
 
-DELIMITER ;
+-- ---------------------------------------------------------------------
+-- GPA (TV1). Hai quy ước dưới đây là QUYẾT ĐỊNH CỦA NHÓM, phải ghi vào báo cáo:
+--   (1) Thang điểm: quy đổi 10 -> 4 theo thang điểm chữ của quy chế đào tạo tín chỉ (bảng ở dưới).
+--   (2) Môn học lại: mỗi môn chỉ tính MỘT lần, lấy điểm tổng kết CAO NHẤT trong các lần học.
+--       Môn rớt (F = 0.0) vẫn nằm trong mẫu số cho tới khi sinh viên học lại và đạt.
+--       Môn chưa có DiemTongKet (chưa nhập đủ điểm) không được tính.
+-- ---------------------------------------------------------------------
+DELIMITER $$
 
--- ---------------------------------------------------------------------
--- TODO(TV5): fn_TinhGPA(p_MaSV) RETURNS DECIMAL(3,2)   -- GPA thang 4
---   Gợi ý: GPA = SUM(điểm_hệ_4 * SoTinChi) / SUM(SoTinChi) trên các môn đã có DiemTongKet.
---   Quy đổi điểm 10 -> hệ 4 (chốt với nhóm, ví dụ): >=8.5:4.0 | >=7.0:3.0 | >=5.5:2.0 | >=4.0:1.0 | còn lại 0.
---   Dùng CASE; môn rớt (<4.0) vẫn tính vào mẫu số (hoặc không - nhóm phải chốt và ghi vào báo cáo).
---   Khai báo READS SQL DATA. Nhớ DROP FUNCTION IF EXISTS fn_TinhGPA; ở đầu file.
--- ---------------------------------------------------------------------
+-- Điểm hệ 10 -> hệ 4.   8.5-10: A 4.0 | 8.0-8.4: B+ 3.5 | 7.0-7.9: B 3.0 | 6.5-6.9: C+ 2.5
+--                       5.5-6.4: C 2.0 | 5.0-5.4: D+ 1.5 | 4.0-4.9: D 1.0 | dưới 4.0: F 0.0
+-- Mốc ĐẠT là 4.0 (cùng mốc với fn_DaDatMon). Tách thành hàm riêng để fn_TinhGPA và các View
+-- bảng điểm cùng dùng một bảng quy đổi duy nhất, và để test được các điểm biên.
+CREATE FUNCTION fn_QuyDoiDiem4(p_Diem DECIMAL(4,2))
+RETURNS DECIMAL(2,1)
+DETERMINISTIC
+BEGIN
+  RETURN CASE
+    WHEN p_Diem IS NULL THEN NULL
+    WHEN p_Diem >= 8.5  THEN 4.0
+    WHEN p_Diem >= 8.0  THEN 3.5
+    WHEN p_Diem >= 7.0  THEN 3.0
+    WHEN p_Diem >= 6.5  THEN 2.5
+    WHEN p_Diem >= 5.5  THEN 2.0
+    WHEN p_Diem >= 5.0  THEN 1.5
+    WHEN p_Diem >= 4.0  THEN 1.0
+    ELSE 0.0
+  END;
+END$$
+
+-- GPA thang 4 của một sinh viên = SUM(điểm hệ 4 * số tín chỉ) / SUM(số tín chỉ).
+-- Trả NULL nếu sinh viên chưa có môn nào có điểm tổng kết (hoặc mã sinh viên không tồn tại).
+-- Truy vấn trong: gom theo MÔN (không theo lớp), lấy MAX(DiemTongKet) => xử lý học lại.
+CREATE FUNCTION fn_TinhGPA(p_MaSV VARCHAR(12))
+RETURNS DECIMAL(3,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_Gpa DECIMAL(3,2);
+
+  SELECT ROUND(SUM(t.Diem4 * t.SoTinChi) / SUM(t.SoTinChi), 2)
+    INTO v_Gpa
+    FROM (
+          SELECT m.SoTinChi, fn_QuyDoiDiem4(MAX(d.DiemTongKet)) AS Diem4
+            FROM DIEM d
+            JOIN LOPHOCPHAN l ON l.MaLop = d.MaLop
+            JOIN MONHOC m     ON m.MaMon = l.MaMon
+           WHERE d.MaSV = p_MaSV
+             AND d.DiemTongKet IS NOT NULL
+           GROUP BY m.MaMon, m.SoTinChi
+         ) t;
+
+  RETURN v_Gpa;
+END$$
+
+DELIMITER ;
