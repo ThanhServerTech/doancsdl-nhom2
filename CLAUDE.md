@@ -21,7 +21,7 @@ Stack: **MySQL 8 (InnoDB)** + **Python / Django 5.2 (ORM chỉ đọc bảng có
 
 ## Phân công (chỉ sửa file của người đang làm việc với bạn)
 
-TV1 Trần Tuấn Thanh (nhóm trưởng): ERD, 3NF, khung code, Git, SP đăng ký/hủy. TV2 Lê Anh Quang: tài khoản, phân quyền, trigger, index, backup/restore, review SQL. TV3 Ngô Anh Quân: function, SP CRUD, dữ liệu mẫu, test. TV4 Nguyễn Văn Long: backend CRUD, ghép nối. TV5 Nguyễn Yến Nhi: view/SP thống kê, giao diện, báo cáo, slide. Bảng sở hữu file chi tiết: `CONTRIBUTING.md`.
+TV1 Trần Tuấn Thanh (nhóm trưởng): ERD, 3NF, khung code, Git, SP đăng ký/hủy. TV2 Lê Anh Quang: tài khoản, phân quyền, trigger, index, backup/restore, review SQL. TV3 Ngô Anh Quân: function, SP CRUD, dữ liệu mẫu, test. TV4 Nguyễn Văn Long: backend CRUD, ghép nối. TV5 Nguyễn Yến Nhi: view/SP thống kê, giao diện, báo cáo, slide. Bảng sở hữu file chi tiết: `CONTRIBUTING.md` (bổ sung: TV1 giữ thêm fn_TinhGPA/fn_QuyDoiDiem4 và 3 SP mẫu SinhVien).
 
 ## Lệnh
 
