@@ -74,7 +74,7 @@ def existing(cur, db):
 
 def roles(cur):
     try:
-        cur.execute("SELECT User FROM mysql.user WHERE User LIKE 'role\\_%%'")
+        cur.execute("SELECT User FROM mysql.user WHERE User LIKE 'role\\_%'")
         return {r[0].lower() for r in cur.fetchall()}
     except pymysql.MySQLError:
         return None  # không đủ quyền đọc mysql.user

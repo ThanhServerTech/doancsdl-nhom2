@@ -50,7 +50,7 @@ class SinhVienCase(unittest.TestCase):
         """Xóa dữ liệu thử theo thứ tự khóa ngoại: DIEM -> DANGKY -> TAIKHOAN -> SINHVIEN."""
         self.cur.execute("DELETE FROM DIEM WHERE MaSV LIKE 'TEST%'")
         self.cur.execute("DELETE FROM DANGKY WHERE MaSV LIKE 'TEST%'")   # trigger tự giảm sĩ số
-        self.cur.execute("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'test\\_%'")
+        self.cur.execute("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'test\\_%' OR MaSV LIKE 'TEST%'")
         self.cur.execute("DELETE FROM SINHVIEN WHERE MaSV LIKE 'TEST%'")
 
     # ---- tiện ích ---------------------------------------------------------
