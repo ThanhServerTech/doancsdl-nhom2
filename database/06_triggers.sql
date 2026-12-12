@@ -16,6 +16,9 @@ DROP TRIGGER IF EXISTS trg_CapNhatSiSo_Insert;
 DROP TRIGGER IF EXISTS trg_CapNhatSiSo_Delete;
 DROP TRIGGER IF EXISTS trg_KiemTraTaiKhoan_Insert;
 DROP TRIGGER IF EXISTS trg_KiemTraTaiKhoan_Update;
+DROP TRIGGER IF EXISTS trg_KiemTraLichPhongGV_Insert;
+DROP TRIGGER IF EXISTS trg_KiemTraLichPhongGV_Update;
+DROP PROCEDURE IF EXISTS sp_KiemTraLichHoc;
 
 DELIMITER $$
 
@@ -88,16 +91,110 @@ END$$
 DELIMITER ;
 
 -- ---------------------------------------------------------------------
--- TODO(TV2): trg_KiemTraLichPhongGV_Insert / trg_KiemTraLichPhongGV_Update   (BEFORE, trên LICHHOC)
---   Chặn (SIGNAL 45000, thông báo rõ) khi lịch mới/đã sửa:
---     (a) trùng PHÒNG: cùng MaPhong, cùng Thu, tiết giao nhau, và hai lớp CÙNG HỌC KỲ
---         (LICHHOC không có MaHK -> JOIN qua LOPHOCPHAN).
---     (b) trùng GIẢNG VIÊN: cùng MaGV (lấy từ LOPHOCPHAN), cùng Thu, tiết giao nhau, cùng học kỳ.
---     (c) (mở rộng) SucChua của phòng < SiSoToiDa của lớp.
---   Khi UPDATE nhớ loại chính dòng đang sửa: AND MaLich <> NEW.MaLich.
---   Điều kiện giao nhau (copy từ fn_TrungLich): a.Tiet < b.Tiet + b.SoTiet AND b.Tiet < a.Tiet + a.SoTiet
---   Mẹo: viết logic 1 lần trong 1 procedure phụ rồi cho cả 2 trigger CALL nó.
---
+-- LICHHOC: chặn trùng PHÒNG, trùng GIẢNG VIÊN, phòng quá nhỏ.  (TV2)
+-- Logic viết MỘT lần trong sp_KiemTraLichHoc; hai trigger _Insert/_Update chỉ việc CALL nó.
+--   p_MaLich: 0 khi INSERT; = OLD.MaLich khi UPDATE (để loại chính dòng đang sửa).
+-- Khóa: hai người cùng xếp MỘT phòng (hoặc MỘT giảng viên) vào cùng giờ phải xếp hàng, nếu không cả hai
+--   cùng thấy "chưa trùng" rồi cùng ghi. Thứ tự khóa cố định: PHONGHOC -> LOPHOCPHAN -> GIANGVIEN.
+--   !! Mọi lệnh khóa (FOR UPDATE / LOCK IN SHARE MODE) phải đứng TRƯỚC mọi SELECT thường: InnoDB mặc định
+--   REPEATABLE READ tạo "ảnh chụp" dữ liệu ở lần đọc thường đầu tiên; đọc thường trước khi chờ được khóa
+--   thì sau khi được khóa vẫn thấy dữ liệu cũ (người kia đã COMMIT mà mình không thấy). Ai gọi INSERT/UPDATE
+--   LICHHOC trong một transaction dài (vd sp_ThemLichHoc của TV3) cũng nên khóa trước khi đọc thường.
+-- ---------------------------------------------------------------------
+DELIMITER $$
+
+CREATE PROCEDURE sp_KiemTraLichHoc(
+  IN p_MaLich  INT,
+  IN p_MaLop   VARCHAR(20),
+  IN p_MaPhong VARCHAR(10),
+  IN p_Thu     TINYINT,
+  IN p_Tiet    TINYINT,
+  IN p_SoTiet  TINYINT
+)
+main: BEGIN
+  DECLARE v_MaHK      VARCHAR(10);
+  DECLARE v_MaGV      VARCHAR(10);
+  DECLARE v_SiSoToiDa SMALLINT;
+  DECLARE v_SucChua   SMALLINT;
+  DECLARE v_Lop       VARCHAR(20);
+  DECLARE v_Msg       VARCHAR(128);
+
+  -- 1) KHÓA TRƯỚC: phòng -> lớp -> giảng viên. Đối tượng không tồn tại thì bỏ qua,
+  --    để khóa ngoại của LICHHOC báo lỗi chuẩn (mã 1452).
+  SELECT SucChua INTO v_SucChua FROM PHONGHOC WHERE MaPhong = p_MaPhong FOR UPDATE;
+  IF v_SucChua IS NULL THEN
+    LEAVE main;
+  END IF;
+
+  -- Khóa chia sẻ (không chặn các lớp khác, chỉ giữ cho dòng lớp không bị đổi giữa chừng)
+  SELECT MaHK, MaGV, SiSoToiDa INTO v_MaHK, v_MaGV, v_SiSoToiDa
+    FROM LOPHOCPHAN WHERE MaLop = p_MaLop LOCK IN SHARE MODE;
+  IF v_MaHK IS NULL THEN
+    LEAVE main;
+  END IF;
+
+  SELECT MaGV INTO v_MaGV FROM GIANGVIEN WHERE MaGV = v_MaGV FOR UPDATE;
+
+  -- 2) Từ đây mới kiểm tra bằng SELECT thường.
+  -- (c) Phòng phải đủ chỗ cho sĩ số tối đa của lớp
+  IF v_SucChua < v_SiSoToiDa THEN
+    SET v_Msg = CONCAT('Phòng ', p_MaPhong, ' chỉ chứa ', v_SucChua, ' chỗ, nhỏ hơn sĩ số tối đa ', v_SiSoToiDa);
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_Msg;
+  END IF;
+
+  -- (a) Trùng PHÒNG: cùng phòng, cùng học kỳ, cùng thứ, tiết giao nhau (khác dòng đang xét)
+  --     Giao nhau: a.Tiet < b.Tiet + b.SoTiet AND b.Tiet < a.Tiet + a.SoTiet (như fn_TrungLich)
+  SET v_Lop = NULL;
+  SELECT lh.MaLop INTO v_Lop
+    FROM LICHHOC lh
+    JOIN LOPHOCPHAN l ON l.MaLop = lh.MaLop
+   WHERE lh.MaPhong = p_MaPhong
+     AND l.MaHK     = v_MaHK
+     AND lh.Thu     = p_Thu
+     AND lh.MaLich <> p_MaLich
+     AND p_Tiet < lh.TietBatDau + lh.SoTiet
+     AND lh.TietBatDau < p_Tiet + p_SoTiet
+   LIMIT 1;
+  IF v_Lop IS NOT NULL THEN
+    SET v_Msg = CONCAT('Trùng phòng ', p_MaPhong, ' với lớp ', v_Lop);
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_Msg;
+  END IF;
+
+  -- (b) Trùng GIẢNG VIÊN: cùng giảng viên (lấy từ LOPHOCPHAN), cùng học kỳ, cùng thứ, tiết giao nhau
+  SET v_Lop = NULL;
+  SELECT lh.MaLop INTO v_Lop
+    FROM LICHHOC lh
+    JOIN LOPHOCPHAN l ON l.MaLop = lh.MaLop
+   WHERE l.MaGV   = v_MaGV
+     AND l.MaHK   = v_MaHK
+     AND lh.Thu   = p_Thu
+     AND lh.MaLich <> p_MaLich
+     AND p_Tiet < lh.TietBatDau + lh.SoTiet
+     AND lh.TietBatDau < p_Tiet + p_SoTiet
+   LIMIT 1;
+  IF v_Lop IS NOT NULL THEN
+    SET v_Msg = CONCAT('Trùng lịch giảng viên ', v_MaGV, ' với lớp ', v_Lop);
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_Msg;
+  END IF;
+END$$
+
+CREATE TRIGGER trg_KiemTraLichPhongGV_Insert
+BEFORE INSERT ON LICHHOC
+FOR EACH ROW
+BEGIN
+  CALL sp_KiemTraLichHoc(0, NEW.MaLop, NEW.MaPhong, NEW.Thu, NEW.TietBatDau, NEW.SoTiet);
+END$$
+
+CREATE TRIGGER trg_KiemTraLichPhongGV_Update
+BEFORE UPDATE ON LICHHOC
+FOR EACH ROW
+BEGIN
+  CALL sp_KiemTraLichHoc(OLD.MaLich, NEW.MaLop, NEW.MaPhong, NEW.Thu, NEW.TietBatDau, NEW.SoTiet);
+END$$
+
+DELIMITER ;
+
+-- ---------------------------------------------------------------------
 -- TODO(TV2): trg_TinhDiemTongKet_Insert / trg_TinhDiemTongKet_Update          (BEFORE, trên DIEM)
 --   - Báo lỗi nếu DiemQuaTrinh/DiemThi nằm ngoài 0..10 (CHECK ở schema là chốt chặn cuối,
 --     trigger cho thông báo tiếng Việt dễ hiểu).
