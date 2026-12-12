@@ -19,6 +19,9 @@ DROP TRIGGER IF EXISTS trg_KiemTraTaiKhoan_Update;
 DROP TRIGGER IF EXISTS trg_KiemTraLichPhongGV_Insert;
 DROP TRIGGER IF EXISTS trg_KiemTraLichPhongGV_Update;
 DROP PROCEDURE IF EXISTS sp_KiemTraLichHoc;
+DROP TRIGGER IF EXISTS trg_TinhDiemTongKet_Insert;
+DROP TRIGGER IF EXISTS trg_TinhDiemTongKet_Update;
+DROP FUNCTION IF EXISTS fn_TinhDiemTongKet;
 
 DELIMITER $$
 
@@ -195,11 +198,56 @@ END$$
 DELIMITER ;
 
 -- ---------------------------------------------------------------------
--- TODO(TV2): trg_TinhDiemTongKet_Insert / trg_TinhDiemTongKet_Update          (BEFORE, trên DIEM)
---   - Báo lỗi nếu DiemQuaTrinh/DiemThi nằm ngoài 0..10 (CHECK ở schema là chốt chặn cuối,
---     trigger cho thông báo tiếng Việt dễ hiểu).
---   - Nếu cả hai điểm đã có: SET NEW.DiemTongKet = ROUND(TyLe*NEW.DiemQuaTrinh + (1-TyLe)*NEW.DiemThi, 2)
---     với TyLe = MONHOC.TyLeQuaTrinh của môn (JOIN LOPHOCPHAN theo NEW.MaLop); ngược lại = NULL.
---   - Người nhập không được tự đặt DiemTongKet: luôn ghi đè giá trị trong NEW.
---
+-- DIEM: tự tính DiemTongKet = TyLe*QuaTrinh + (1-TyLe)*Thi, làm tròn 2 chữ số.  (TV2)
+--   TyLe = MONHOC.TyLeQuaTrinh của môn (đi từ DIEM.MaLop -> LOPHOCPHAN -> MONHOC).
+--   Chưa đủ cả hai điểm -> DiemTongKet = NULL (môn chưa kết thúc, fn_TinhGPA bỏ qua).
+--   Người nhập KHÔNG được tự đặt DiemTongKet: trigger luôn ghi đè giá trị trong NEW.
+--   Logic nằm trong fn_TinhDiemTongKet (viết một lần); hai trigger _Insert/_Update chỉ gọi hàm này.
+--   Điểm ngoài 0..10 bị chặn với thông báo tiếng Việt (CHECK ở schema là chốt chặn cuối).
+--   Lưu ý: sửa TyLeQuaTrinh của một môn KHÔNG tự tính lại điểm đã nhập trước đó.
 -- ---------------------------------------------------------------------
+DELIMITER $$
+
+CREATE FUNCTION fn_TinhDiemTongKet(p_MaLop VARCHAR(20), p_QT DECIMAL(4,2), p_Thi DECIMAL(4,2))
+RETURNS DECIMAL(4,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_TyLe DECIMAL(3,2);
+
+  IF p_QT IS NOT NULL AND (p_QT < 0 OR p_QT > 10) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm quá trình phải nằm trong khoảng 0 đến 10';
+  END IF;
+  IF p_Thi IS NOT NULL AND (p_Thi < 0 OR p_Thi > 10) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm thi phải nằm trong khoảng 0 đến 10';
+  END IF;
+
+  IF p_QT IS NULL OR p_Thi IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT m.TyLeQuaTrinh INTO v_TyLe
+    FROM LOPHOCPHAN l
+    JOIN MONHOC m ON m.MaMon = l.MaMon
+   WHERE l.MaLop = p_MaLop;
+  IF v_TyLe IS NULL THEN
+    RETURN NULL;                      -- lớp không tồn tại: để khóa ngoại của DIEM báo lỗi chuẩn
+  END IF;
+
+  RETURN ROUND(v_TyLe * p_QT + (1 - v_TyLe) * p_Thi, 2);
+END$$
+
+CREATE TRIGGER trg_TinhDiemTongKet_Insert
+BEFORE INSERT ON DIEM
+FOR EACH ROW
+BEGIN
+  SET NEW.DiemTongKet = fn_TinhDiemTongKet(NEW.MaLop, NEW.DiemQuaTrinh, NEW.DiemThi);
+END$$
+
+CREATE TRIGGER trg_TinhDiemTongKet_Update
+BEFORE UPDATE ON DIEM
+FOR EACH ROW
+BEGIN
+  SET NEW.DiemTongKet = fn_TinhDiemTongKet(NEW.MaLop, NEW.DiemQuaTrinh, NEW.DiemThi);
+END$$
+
+DELIMITER ;
