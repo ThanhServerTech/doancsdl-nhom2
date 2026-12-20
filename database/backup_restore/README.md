@@ -11,6 +11,10 @@ kể cả trong `C:\Program Files\MySQL\...`). Các file `.bat`/`.sh` chỉ là 
 | Đối chiếu DB hiện tại với bản sao lưu | `database\backup_restore\kiem_tra.bat` | `.../kiem_tra.sh` |
 | Demo "xóa bảng → phục hồi" | `database\backup_restore\demo_phuc_hoi.bat` | `.../demo_phuc_hoi.sh` |
 
+**Linux/macOS/Git Bash:** các file `.sh` đã được đặt quyền chạy trong git (mode 755). Nếu máy báo
+`Permission denied` (vd sau khi giải nén zip) thì chạy bằng `bash database/backup_restore/backup.sh`, hoặc
+`chmod +x database/backup_restore/*.sh` một lần.
+
 Tùy chọn: `--db TÊN`, `--thu-muc ĐƯỜNG_DẪN` (mặc định `backups/`), `--db-dich TÊN` (phục hồi sang DB khác để thử mà
 không đụng DB thật), `--yes` (không hỏi xác nhận). Xem `python database/backup_restore/backup_restore.py --help`.
 

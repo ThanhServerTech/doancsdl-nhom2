@@ -13,6 +13,8 @@ Cách làm (không đụng vào DB thật `dkhp`):
 Số liệu thay đổi theo máy và theo MySQL/MariaDB; hãy chạy lại trên máy bạn và dùng số của bạn.
 """
 import argparse
+import os
+import platform
 import random
 import re
 import statistics
@@ -69,6 +71,16 @@ def chay_file(cur, path, thay_ten_db=True):
 def chen(cur, sql, rows, chunk=10000):
     for i in range(0, len(rows), chunk):
         cur.executemany(sql, rows[i:i + chunk])
+
+
+def mo_ta_may(cur):
+    """Mô tả rõ máy đo: loại + phiên bản máy chủ CSDL, hệ điều hành, số luồng CPU, phiên bản Python.
+    (VERSION() một mình chỉ cho ra số như '8.0.36' hay '26.10.0', không biết là MySQL hay MariaDB.)"""
+    cur.execute("SELECT VERSION() AS v, @@version_comment AS c, @@version_compile_os AS os")
+    r = cur.fetchone()
+    may_chu = f"{r['c']} {r['v']}".strip()
+    return (f"máy chủ CSDL {may_chu} (biên dịch cho {r['os']}); hệ điều hành {platform.platform()}; "
+            f"{os.cpu_count()} luồng CPU; Python {platform.python_version()}")
 
 
 # ---------------------------------------------------------------- sinh dữ liệu
@@ -251,7 +263,10 @@ def viet_bao_cao(truy_van, truoc, sau, info, ghi, lan, phien_ban, idx_sql, loai)
     L.append("# Đo hiệu quả index bằng EXPLAIN (TV2)")
     L.append("")
     L.append(f"*File này do `python scripts/bench_index.py` tự sinh ngày {datetime.now():%d/%m/%Y %H:%M}. "
-             f"Máy đo: {phien_ban}. Hãy chạy lại trên máy bạn và dùng số liệu của bạn trong báo cáo.*")
+             "Hãy chạy lại trên máy bạn và dùng số liệu của bạn trong báo cáo.*")
+    L.append("")
+    L.append("## Máy đo")
+    L.append(f"- {phien_ban}")
     L.append("")
     L.append("## Dữ liệu thử")
     L.append(f"Database tạm `dkhp_bench` (chỉ có bảng, không trigger), nạp trong {info['thoi_gian_nap']:.0f} giây:")
@@ -332,9 +347,8 @@ def main():
 
     conn = connect()
     cur = conn.cursor()
-    cur.execute("SELECT VERSION() AS v")
-    phien_ban = cur.fetchone()["v"]
-    print(f"Máy chủ: {phien_ban}")
+    phien_ban = mo_ta_may(cur)
+    print(f"Máy đo: {phien_ban}")
     cur.execute(f"DROP DATABASE IF EXISTS {BENCH_DB}")
     chay_file(cur, SQL_DIR / "01_schema.sql")
     cur.execute(f"USE {BENCH_DB}")
