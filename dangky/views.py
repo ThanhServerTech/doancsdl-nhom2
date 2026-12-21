@@ -53,3 +53,37 @@ def dang_ky(request):
 @require_POST
 def huy(request):
     return _xu_ly(request, db.huy_dang_ky)
+@require_POST
+def sinh_vien_them(request):
+    kq = db.them_sinh_vien(
+        request.POST.get("ma_sv", "").strip(),
+        request.POST.get("ho_ten", "").strip(),
+        request.POST.get("ngay_sinh", "").strip() or None,
+        request.POST.get("gioi_tinh", "").strip() or None,
+        request.POST.get("email", "").strip() or None,
+        request.POST.get("nam_nhap_hoc", "").strip() or None,
+    )
+    (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
+    return redirect("trang_dang_ky")
+
+
+@require_POST
+def sinh_vien_sua(request):
+    kq = db.sua_sinh_vien(
+        request.POST.get("ma_sv", "").strip(),
+        request.POST.get("ho_ten", "").strip(),
+        request.POST.get("ngay_sinh", "").strip() or None,
+        request.POST.get("gioi_tinh", "").strip() or None,
+        request.POST.get("email", "").strip() or None,
+        request.POST.get("nam_nhap_hoc", "").strip() or None,
+    )
+    (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
+    return redirect("trang_dang_ky")
+
+
+@require_POST
+def sinh_vien_xoa(request):
+    ma_sv = request.POST.get("ma_sv", "").strip()
+    kq = db.xoa_sinh_vien(ma_sv)
+    (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
+    return redirect("trang_dang_ky")
