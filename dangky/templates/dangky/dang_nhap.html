@@ -1,0 +1,11 @@
+{% extends "dangky/base.html" %}
+{% block tieu_de %}Đăng nhập{% endblock %}
+{% block noi_dung %}
+<h1 class="h4 mb-3">Đăng nhập</h1>
+<form method="post" class="col-md-4">
+  {% csrf_token %}
+  <div class="mb-2"><input class="form-control" name="ten" placeholder="Tên đăng nhập" autofocus></div>
+  <div class="mb-2"><input class="form-control" type="password" name="mat_khau" placeholder="Mật khẩu"></div>
+  <button class="btn btn-primary">Đăng nhập</button>
+</form>
+{% endblock %}

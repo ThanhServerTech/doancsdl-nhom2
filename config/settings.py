@@ -34,6 +34,9 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
+# Django KHÔNG tạo bảng: lưu phiên đăng nhập trong cookie có chữ ký thay vì bảng django_session.
+SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "APP_DIRS": True,

@@ -1,0 +1,42 @@
+{% extends "dangky/base.html" %}
+{% block tieu_de %}Nhập điểm{% endblock %}
+{% block noi_dung %}
+<h1 class="h4 mb-3">Nhập điểm</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-auto">
+    <select class="form-select" name="ma_lop">
+      <option value="">-- Chọn lớp --</option>
+      {% for l in cac_lop %}
+        <option value="{{ l.ma_lop }}" {% if l.ma_lop == ma_lop %}selected{% endif %}>{{ l.ma_lop }} – {{ l.ten_mon }} ({{ l.ma_hk }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-primary">Xem danh sách</button></div>
+</form>
+{% if sinh_vien %}
+<div class="text-muted small mb-2">Để trống ô điểm = giữ nguyên điểm đã nhập. Điểm tổng kết do CSDL tự tính.</div>
+<table class="table table-sm table-bordered bg-white align-middle">
+  <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Điểm QT</th><th>Điểm thi</th><th>Tổng kết</th><th></th></tr></thead>
+  <tbody>
+  {% for s in sinh_vien %}
+  <tr>
+    <td>{{ s.ma_sv }}</td><td>{{ s.ho_ten }}</td>
+    <td><input form="f-{{ s.ma_sv }}" class="form-control form-control-sm" name="diem_qt" value="{{ s.qt|default_if_none:'' }}" size="4"></td>
+    <td><input form="f-{{ s.ma_sv }}" class="form-control form-control-sm" name="diem_thi" value="{{ s.thi|default_if_none:'' }}" size="4"></td>
+    <td>{{ s.tk|default_if_none:"" }}</td>
+    <td>
+      <form id="f-{{ s.ma_sv }}" method="post" action="{% url 'nhap_diem_luu' %}" class="m-0">
+        {% csrf_token %}
+        <input type="hidden" name="ma_lop" value="{{ ma_lop }}">
+        <input type="hidden" name="ma_sv" value="{{ s.ma_sv }}">
+        <button class="btn btn-sm btn-success">Lưu</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif ma_lop %}
+<div class="alert alert-warning">Lớp này chưa có sinh viên đăng ký.</div>
+{% endif %}
+{% endblock %}

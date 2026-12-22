@@ -1,0 +1,17 @@
+<nav class="d-flex flex-wrap gap-3 align-items-center border-bottom pb-2 mb-3 small">
+  <a href="{% url 'trang_dang_ky' %}">Đăng ký học phần</a>
+  {% if request.session.tk %}
+    <a href="{% url 'thoi_khoa_bieu' %}">Thời khóa biểu</a>
+    <a href="{% url 'lop_con_cho' %}">Lớp còn chỗ</a>
+    <a href="{% url 'bang_diem' %}">Bảng điểm</a>
+    {% if request.session.tk.vai_tro != 'SINHVIEN' %}
+      <a href="{% url 'nhap_diem' %}">Nhập điểm</a>
+      <a href="{% url 'thong_ke' %}">Thống kê</a>
+      <a href="{% url 'xep_hang' %}">Xếp hạng GPA</a>
+    {% endif %}
+    <span class="ms-auto text-muted">{{ request.session.tk.ten }} ({{ request.session.tk.vai_tro }})
+      · <a href="{% url 'dang_xuat' %}">Đăng xuất</a></span>
+  {% else %}
+    <a class="ms-auto" href="{% url 'dang_nhap' %}">Đăng nhập</a>
+  {% endif %}
+</nav>

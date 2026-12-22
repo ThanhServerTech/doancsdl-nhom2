@@ -8,6 +8,7 @@
 </head>
 <body class="bg-light">
 <div class="container py-4">
+  {% include "dangky/_nav.html" %}
   <h1 class="h4 mb-3">Đăng ký học phần {% if ma_hk %}– học kỳ {{ ma_hk }}{% endif %}</h1>
 
   {% for m in messages %}

@@ -1,0 +1,24 @@
+{% extends "dangky/base.html" %}
+{% block tieu_de %}{{ tieu_de }}{% endblock %}
+{% block noi_dung %}
+<h1 class="h4 mb-3">{{ tieu_de }}</h1>
+{% if bo_loc %}
+<form class="row g-2 mb-3" method="get">
+  {% for ten, nhan, gia_tri in bo_loc %}
+    <div class="col-auto"><input class="form-control" name="{{ ten }}" value="{{ gia_tri }}" placeholder="{{ nhan }}"></div>
+  {% endfor %}
+  <div class="col-auto"><button class="btn btn-primary">Xem</button></div>
+</form>
+{% endif %}
+{% if ghi_chu %}<div class="text-muted small mb-2">{{ ghi_chu }}</div>{% endif %}
+{% if dong %}
+<table class="table table-sm table-bordered bg-white">
+  <thead><tr>{% for c in cot %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for d in dong %}<tr>{% for o in d %}<td>{{ o|default_if_none:"" }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody>
+</table>
+{% elif not ghi_chu %}
+<div class="alert alert-warning">Không có dữ liệu.</div>
+{% endif %}
+{% endblock %}
