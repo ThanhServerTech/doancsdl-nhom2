@@ -71,8 +71,9 @@ GRANT EXECUTE ON PROCEDURE dkhp.sp_HuyDangKy     TO role_sinhvien;
 -- GRANT SELECT ON dkhp.vw_BangDiemSV     TO role_sinhvien;
 
 -- ---- 3) role_giangvien: nhập điểm, xem lớp mình dạy ------------------------
--- CHỜ TV3 (sp_NhapDiem) và TV5 (view danh sách lớp của giảng viên): chưa có đối tượng nào để cấp.
--- GRANT EXECUTE ON PROCEDURE dkhp.sp_NhapDiem TO role_giangvien;
+-- sp_NhapDiem do TV2 viết (05_procedures_crud.sql). Chú thích phải ở dòng riêng: build_db.py tách câu lệnh theo dấu ';' cuối dòng.
+GRANT EXECUTE ON PROCEDURE dkhp.sp_NhapDiem TO role_giangvien;
+-- CHỜ TV5 (view danh sách lớp của giảng viên): chưa có view nào để cấp.
 -- GRANT SELECT  ON dkhp.vw_LopCuaGiangVien   TO role_giangvien;     -- tên view do TV5 chốt
 
 -- ---- 4) role_admin: quản trị dữ liệu và thống kê ---------------------------

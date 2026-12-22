@@ -27,7 +27,7 @@ EXPECTED = [
     for b in ("SinhVien", "MonHoc", "LopHocPhan", "LichHoc")
     for a in ("Them", "Sua", "Xoa")
 ] + [
-    ("PROCEDURE", "sp_NhapDiem", "TV3"),
+    ("PROCEDURE", "sp_NhapDiem", "TV2"),
     ("FUNCTION", "fn_TongTinChi", "TV3"),
     ("FUNCTION", "fn_DaQuaMonTienQuyet", "TV3"),
     ("FUNCTION", "fn_TrungLich", "TV3"),

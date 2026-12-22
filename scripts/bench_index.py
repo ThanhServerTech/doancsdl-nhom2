@@ -201,8 +201,14 @@ def cac_truy_van(m):
 
 
 def explain(cur, sql):
+    """EXPLAIN một truy vấn; tên cột đổi hết về chữ thường vì một số bản MySQL trả 'ROWS'/'EXTRA' thay vì 'rows'/'Extra'."""
     cur.execute("EXPLAIN " + sql)
-    return cur.fetchall()
+    return [{str(k).lower(): v for k, v in r.items()} for r in cur.fetchall()]
+
+
+def explain_doc_duoc(ket_qua):
+    """True nếu ít nhất một truy vấn có cột rows > 0. Toàn 0 nghĩa là script đọc sai tên cột EXPLAIN."""
+    return any(int(r.get("rows") or 0) > 0 for q in ket_qua.values() for r in q["explain"])
 
 
 def do_thoi_gian(cur, sql, lan):
@@ -254,7 +260,7 @@ def do_chi_phi_ghi(cur, so_dong):
 def dong_explain(rows):
     out = []
     for r in rows:
-        out.append(f"| {r.get('table')} | {r.get('type')} | {r.get('key') or '(không)'} | {r.get('rows')} | {r.get('Extra') or ''} |")
+        out.append(f"| {r.get('table')} | {r.get('type')} | {r.get('key') or '(không)'} | {r.get('rows')} | {r.get('extra') or ''} |")
     return out
 
 
@@ -343,6 +349,7 @@ def main():
     ap.add_argument("--dk-moi-sv", type=int, default=5, help="số lớp mỗi sinh viên đăng ký (mặc định 5)")
     ap.add_argument("--repeat", type=int, default=7, help="số lần chạy mỗi truy vấn khi đo thời gian")
     ap.add_argument("--keep", action="store_true", help="không xóa dkhp_bench sau khi đo")
+    ap.add_argument("--debug-explain", action="store_true", help="in kết quả EXPLAIN thô của truy vấn đầu tiên rồi thoát")
     args = ap.parse_args()
 
     conn = connect()
@@ -357,9 +364,18 @@ def main():
     print(f"  nạp xong sau {info['thoi_gian_nap']:.0f}s: " +
           ", ".join(f"{k}={info[k]:,}" for k in ("SINHVIEN", "LOPHOCPHAN", "LICHHOC", "DANGKY", "DIEM")))
     tv = cac_truy_van(info["mau"])
+    if args.debug_explain:
+        cur.execute("EXPLAIN " + tv[0][3])
+        print("Cột:", [d[0] for d in cur.description])
+        print("Hàng:", cur.fetchall())
+        cur.execute(f"DROP DATABASE IF EXISTS {BENCH_DB}")
+        return
 
     print("Đo TRƯỚC khi tạo index...")
     truoc = do_tat_ca(cur, tv, args.repeat)
+    if not explain_doc_duoc(truoc):
+        sys.exit("LỖI: cột 'rows' của EXPLAIN toàn trống/0, script đọc sai tên cột trên máy chủ này. "
+                 "Chưa ghi docs/EXPLAIN_INDEX.md để tránh ghi số sai. Chạy: python scripts/bench_index.py --debug-explain và gửi kết quả.")
     g_truoc, so_dong = do_chi_phi_ghi_nhieu_lan(cur, 30000)
 
     idx_text = (SQL_DIR / "08_indexes.sql").read_text(encoding="utf-8")
