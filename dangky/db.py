@@ -5,7 +5,7 @@ Mẫu: mọi SP nghiệp vụ trả kết quả qua 2 tham số OUT (p_KetQua, p
 """
 from dataclasses import dataclass
 
-from django.db import connection
+from django.db import DatabaseError, connection
 
 
 @dataclass
@@ -32,13 +32,16 @@ def dang_ky_hoc_phan(ma_sv, ma_lop):
 def huy_dang_ky(ma_sv, ma_lop):
     return goi_sp("sp_HuyDangKy", ma_sv, ma_lop)
 
-# TODO(TV4): sp_ThemSinhVien, sp_NhapDiem... (xem 05_procedures_crud.sql của TV3)
-# TODO(TV4/TV5): đọc VIEW (vw_LopConCho, vw_ThoiKhoaBieuSV...) bằng connection.cursor().execute("SELECT ...")
+
 def _goi_sp_khong_out(ten_sp, *tham_so):
     dau_cham = ", ".join(["%s"] * len(tham_so))
-    with connection.cursor() as cur:
-        cur.execute(f"CALL {ten_sp}({dau_cham})", tham_so)
-    return KetQua(thanh_cong=True, thong_bao="OK")
+    try:
+        with connection.cursor() as cur:
+            cur.execute(f"CALL {ten_sp}({dau_cham})", tham_so)
+        return KetQua(thanh_cong=True, thong_bao="OK")
+    except DatabaseError as exc:
+        msg = exc.args[1] if len(exc.args) > 1 else str(exc)
+        return KetQua(thanh_cong=False, thong_bao=str(msg))
 
 
 def them_sinh_vien(ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc):
