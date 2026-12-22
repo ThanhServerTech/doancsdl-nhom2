@@ -65,36 +65,50 @@ def doc_view(ten_view, where_sql="", params=()):
         cur.execute(sql, params)
         cols = [col[0] for col in cur.description]
         return [dict(zip(cols, row)) for row in cur.fetchall()]
-def them_mon_hoc(ma_mh, ten_mh, so_tin_chi):
-    return goi_sp("sp_ThemMonHoc", ma_mh, ten_mh, so_tin_chi)
 
 
-def sua_mon_hoc(ma_mh, ten_mh, so_tin_chi):
-    return goi_sp("sp_SuaMonHoc", ma_mh, ten_mh, so_tin_chi)
+def them_mon_hoc(ma_mon, ten_mon, so_tin_chi, ty_le_qua_trinh, ma_khoa):
+    return goi_sp(
+        "sp_ThemMonHoc", ma_mon, ten_mon, so_tin_chi, ty_le_qua_trinh, ma_khoa
+    )
 
 
-def xoa_mon_hoc(ma_mh):
-    return goi_sp("sp_XoaMonHoc", ma_mh)
+def sua_mon_hoc(ma_mon, ten_mon, so_tin_chi, ty_le_qua_trinh, ma_khoa):
+    return goi_sp(
+        "sp_SuaMonHoc", ma_mon, ten_mon, so_tin_chi, ty_le_qua_trinh, ma_khoa
+    )
 
 
-def them_lop_hoc_phan(ma_lhp, ma_mh, hoc_ky, nam_hoc, si_so_toi_da):
-    return goi_sp("sp_ThemLopHocPhan", ma_lhp, ma_mh, hoc_ky, nam_hoc, si_so_toi_da)
+def xoa_mon_hoc(ma_mon):
+    return goi_sp("sp_XoaMonHoc", ma_mon)
 
 
-def sua_lop_hoc_phan(ma_lhp, ma_mh, hoc_ky, nam_hoc, si_so_toi_da):
-    return goi_sp("sp_SuaLopHocPhan", ma_lhp, ma_mh, hoc_ky, nam_hoc, si_so_toi_da)
+def them_lop_hoc_phan(ma_lop, ma_mon, ma_hk, ma_gv, nhom, si_so_toi_da):
+    return goi_sp(
+        "sp_ThemLopHocPhan", ma_lop, ma_mon, ma_hk, ma_gv, nhom, si_so_toi_da
+    )
 
 
-def xoa_lop_hoc_phan(ma_lhp):
-    return goi_sp("sp_XoaLopHocPhan", ma_lhp)
+def sua_lop_hoc_phan(ma_lop, ma_mon, ma_hk, ma_gv, nhom, si_so_toi_da):
+    return goi_sp(
+        "sp_SuaLopHocPhan", ma_lop, ma_mon, ma_hk, ma_gv, nhom, si_so_toi_da
+    )
 
 
-def them_lich_hoc(ma_lhp, thu, tiet_bat_dau, so_tiet, phong, ma_gv):
-    return goi_sp("sp_ThemLichHoc", ma_lhp, thu, tiet_bat_dau, so_tiet, phong, ma_gv)
+def xoa_lop_hoc_phan(ma_lop):
+    return goi_sp("sp_XoaLopHocPhan", ma_lop)
 
 
-def sua_lich_hoc(ma_lich, ma_lhp, thu, tiet_bat_dau, so_tiet, phong, ma_gv):
-    return goi_sp("sp_SuaLichHoc", ma_lich, ma_lhp, thu, tiet_bat_dau, so_tiet, phong, ma_gv)
+def them_lich_hoc(ma_lop, ma_phong, thu, tiet_bat_dau, so_tiet):
+    return goi_sp(
+        "sp_ThemLichHoc", ma_lop, ma_phong, thu, tiet_bat_dau, so_tiet
+    )
+
+
+def sua_lich_hoc(ma_lich, ma_lop, ma_phong, thu, tiet_bat_dau, so_tiet):
+    return goi_sp(
+        "sp_SuaLichHoc", ma_lich, ma_lop, ma_phong, thu, tiet_bat_dau, so_tiet
+    )
 
 
 def xoa_lich_hoc(ma_lich):
