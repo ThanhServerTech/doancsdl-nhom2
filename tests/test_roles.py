@@ -51,6 +51,7 @@ class TestRoles(unittest.TestCase):
         self.root.close()
 
     def don(self):
+        self.rc.execute("DELETE FROM DIEM WHERE MaSV = %s", (SV,))
         self.rc.execute("DELETE FROM DANGKY WHERE MaSV = %s AND MaLop LIKE '%%.2026-1.%%'", (SV,))
         self.rc.execute("DELETE FROM SINHVIEN WHERE MaSV = %s", (SV_TEST,))
 
@@ -150,6 +151,28 @@ class TestRoles(unittest.TestCase):
         self.bi_chan(cur, "UPDATE dkhp.DIEM SET DiemThi = 10", 1142)
         self.bi_chan(cur, f"CALL dkhp.sp_DangKyHocPhan('{SV}', '{LOP}', @kq, @tb)", 1370)
         self.bi_chan(cur, "CALL dkhp.sp_XoaSinhVien('SV003', @kq, @tb)", 1370)
+
+    def test_giangvien_nhap_diem_qua_sp_duoc(self):
+        self.rc.execute("CALL sp_DangKyHocPhan(%s, %s, @kq, @tb)", (SV, LOP))          # root đăng ký hộ để có chỗ nhập điểm
+        cur = self.mo("demo_gv", "role_giangvien")
+        kq, tb = self.goi(cur, f"CALL dkhp.sp_NhapDiem('{SV}', '{LOP}', 7, 8, @kq, @tb)")
+        self.assertEqual(kq, 1, tb)
+        self.rc.execute("SELECT DiemTongKet FROM DIEM WHERE MaSV = %s AND MaLop = %s", (SV, LOP))
+        self.assertEqual(float(self.rc.fetchone()[0]), 7.6)
+
+    def test_giangvien_nhap_diem_van_bi_cac_quy_tac_chan(self):
+        cur = self.mo("demo_gv", "role_giangvien")                                      # SV003 chưa đăng ký lớp này
+        kq, tb = self.goi(cur, f"CALL dkhp.sp_NhapDiem('{SV}', '{LOP}', 7, 8, @kq, @tb)")
+        self.assertEqual(kq, 0)
+        self.assertIn("chưa đăng ký", tb)
+        kq, tb = self.goi(cur, f"CALL dkhp.sp_NhapDiem('{SV}', '{LOP}', 11, 8, @kq, @tb)")
+        self.assertEqual(kq, 0)
+
+    def test_sinhvien_va_admin_khong_tu_nhap_diem(self):
+        for tai_khoan, role in (("demo_sv", "role_sinhvien"), ("demo_admin", "role_admin")):
+            with self.subTest(role=role):
+                cur = self.mo(tai_khoan, role)
+                self.bi_chan(cur, f"CALL dkhp.sp_NhapDiem('{SV}', '{LOP}', 10, 10, @kq, @tb)", 1370)
 
     # ---- Mật khẩu / tài khoản ----------------------------------------------
     def test_sai_mat_khau_bi_tu_choi(self):

@@ -511,5 +511,105 @@ BEGIN
   COMMIT; SET p_KetQua=1; SET p_ThongBao='Xóa lịch học thành công';
 END$$
 
+-- ---------------------------------------------------------------------
+-- sp_NhapDiem (TV2): giảng viên nhập / sửa điểm quá trình và điểm thi của MỘT sinh viên trong MỘT lớp.
+--   - Chỉ nhập được khi sinh viên ĐÃ đăng ký lớp đó (có dòng DANGKY).
+--   - Điểm phải từ 0 đến 10. Tham số điểm = NULL nghĩa là "giữ nguyên điểm đó" (nhập điểm quá trình
+--     trước, điểm thi sau); phải có ít nhất một điểm khác NULL. Muốn xóa điểm đã nhập: sửa trực tiếp ở CSDL.
+--   - KHÔNG có tham số DiemTongKet: trigger trg_TinhDiemTongKet_* tự tính (06_triggers.sql).
+--   - Chưa có dòng DIEM thì thêm mới, có rồi thì sửa (một SP phục vụ cả nhập lần đầu và sửa điểm).
+-- Thứ tự khóa: LOPHOCPHAN (chia sẻ) -> DANGKY (FOR UPDATE) -> DIEM (FOR UPDATE), CÙNG thứ tự với sp_HuyDangKy
+--   (khóa lớp trước) nên hai thủ tục xếp hàng chứ không chờ nhau vòng tròn (deadlock). Hai giảng viên cùng nhập
+--   điểm cho CÙNG một sinh viên-lớp thì xếp hàng ở khóa DANGKY. Các lệnh khóa đứng TRƯỚC mọi SELECT thường.
+-- Kiểm tra đầu vào (không cần đọc CSDL) làm trước START TRANSACTION. Điểm nhận kiểu DECIMAL(10,2) để điểm
+--   sai như 100 vẫn vào được thủ tục và bị từ chối bằng câu tiếng Việt (DECIMAL(4,2) sẽ lỗi từ lúc gọi).
+-- ---------------------------------------------------------------------
+DELIMITER $$
+
+CREATE PROCEDURE sp_NhapDiem(
+  IN  p_MaSV         VARCHAR(12),
+  IN  p_MaLop        VARCHAR(20),
+  IN  p_DiemQuaTrinh DECIMAL(10,2),
+  IN  p_DiemThi      DECIMAL(10,2),
+  OUT p_KetQua       TINYINT,
+  OUT p_ThongBao     VARCHAR(255)
+)
+BEGIN
+  DECLARE v_MaLop  VARCHAR(20);
+  DECLARE v_MaSV   VARCHAR(12);
+  DECLARE v_CoDiem INT;
+  DECLARE v_TongKet DECIMAL(4,2);
+  DECLARE v_Errno  INT;
+  DECLARE v_Msg    VARCHAR(255);
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    GET DIAGNOSTICS CONDITION 1 v_Errno = MYSQL_ERRNO, v_Msg = MESSAGE_TEXT;
+    ROLLBACK;
+    SET p_KetQua = 0;
+    SET p_ThongBao = LEFT(CASE
+        WHEN v_Errno = 1062          THEN 'Dữ liệu bị trùng'
+        WHEN v_Errno = 1452          THEN 'Sinh viên chưa đăng ký lớp này'
+        WHEN v_Errno = 1213          THEN 'Hệ thống đang bận xử lý đồng thời, vui lòng thử lại'
+        WHEN v_Errno IN (3819, 4025) THEN 'Điểm vi phạm ràng buộc CHECK của bảng'
+        ELSE v_Msg
+      END, 255);
+  END;
+
+  SET p_KetQua = 0;
+  SET p_ThongBao = '';
+
+  SET p_MaSV  = TRIM(p_MaSV);
+  SET p_MaLop = TRIM(p_MaLop);
+
+  -- 1) Kiểm tra đầu vào, chưa cần đọc CSDL
+  IF p_MaSV IS NULL OR p_MaSV = '' OR p_MaLop IS NULL OR p_MaLop = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Mã sinh viên và mã lớp không được để trống';
+  END IF;
+  IF p_DiemQuaTrinh IS NULL AND p_DiemThi IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Phải nhập ít nhất một điểm (quá trình hoặc thi)';
+  END IF;
+  IF p_DiemQuaTrinh IS NOT NULL AND (p_DiemQuaTrinh < 0 OR p_DiemQuaTrinh > 10) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm quá trình phải nằm trong khoảng 0 đến 10';
+  END IF;
+  IF p_DiemThi IS NOT NULL AND (p_DiemThi < 0 OR p_DiemThi > 10) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm thi phải nằm trong khoảng 0 đến 10';
+  END IF;
+
+  START TRANSACTION;
+
+  -- 2) KHÓA TRƯỚC (lớp -> đăng ký -> điểm), kiểm tra bằng SELECT thường SAU
+  SELECT MaLop INTO v_MaLop FROM LOPHOCPHAN WHERE MaLop = p_MaLop LOCK IN SHARE MODE;
+  IF v_MaLop IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Lớp học phần không tồn tại';
+  END IF;
+
+  SELECT MaSV INTO v_MaSV FROM DANGKY WHERE MaSV = p_MaSV AND MaLop = p_MaLop FOR UPDATE;
+  IF v_MaSV IS NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM SINHVIEN WHERE MaSV = p_MaSV) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Sinh viên không tồn tại';
+    END IF;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Sinh viên chưa đăng ký lớp này, không nhập được điểm';
+  END IF;
+
+  SELECT COUNT(*) INTO v_CoDiem FROM DIEM WHERE MaSV = p_MaSV AND MaLop = p_MaLop FOR UPDATE;
+
+  -- 3) Ghi điểm. DiemTongKet do trigger tính, không ghi ở đây.
+  IF v_CoDiem = 0 THEN
+    INSERT INTO DIEM (MaSV, MaLop, DiemQuaTrinh, DiemThi) VALUES (p_MaSV, p_MaLop, p_DiemQuaTrinh, p_DiemThi);
+  ELSE
+    UPDATE DIEM
+       SET DiemQuaTrinh = COALESCE(p_DiemQuaTrinh, DiemQuaTrinh),
+           DiemThi      = COALESCE(p_DiemThi, DiemThi)
+     WHERE MaSV = p_MaSV AND MaLop = p_MaLop;
+  END IF;
+
+  SELECT DiemTongKet INTO v_TongKet FROM DIEM WHERE MaSV = p_MaSV AND MaLop = p_MaLop;
+
+  COMMIT;
+  SET p_KetQua = 1;
+  SET p_ThongBao = CONCAT(IF(v_CoDiem = 0, 'Nhập điểm thành công', 'Cập nhật điểm thành công'),
+                          '. Điểm tổng kết: ', IFNULL(CAST(v_TongKet AS CHAR), 'chưa đủ điểm'));
+END$$
 
 DELIMITER ;
