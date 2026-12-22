@@ -62,6 +62,7 @@ def sinh_vien_them(request):
         request.POST.get("gioi_tinh", "").strip() or None,
         request.POST.get("email", "").strip() or None,
         request.POST.get("nam_nhap_hoc", "").strip() or None,
+        request.POST.get("ma_khoa", "").strip() or None,
     )
     (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
     return redirect("trang_dang_ky")
@@ -76,6 +77,7 @@ def sinh_vien_sua(request):
         request.POST.get("gioi_tinh", "").strip() or None,
         request.POST.get("email", "").strip() or None,
         request.POST.get("nam_nhap_hoc", "").strip() or None,
+        request.POST.get("ma_khoa", "").strip() or None,
     )
     (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
     return redirect("trang_dang_ky")

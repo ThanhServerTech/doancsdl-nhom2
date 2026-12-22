@@ -44,20 +44,24 @@ def _goi_sp_khong_out(ten_sp, *tham_so):
         return KetQua(thanh_cong=False, thong_bao=str(msg))
 
 
-def them_sinh_vien(ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc):
-    return _goi_sp_khong_out(
-        "sp_ThemSinhVien", ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc
+def them_sinh_vien(ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc, ma_khoa):
+    return goi_sp(
+        "sp_ThemSinhVien", ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc, ma_khoa
     )
 
 
-def sua_sinh_vien(ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc):
-    return _goi_sp_khong_out(
-        "sp_SuaSinhVien", ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc
+def sua_sinh_vien(ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc, ma_khoa):
+    return goi_sp(
+        "sp_SuaSinhVien", ma_sv, ho_ten, ngay_sinh, gioi_tinh, email, nam_nhap_hoc, ma_khoa
     )
 
 
 def xoa_sinh_vien(ma_sv):
     return goi_sp("sp_XoaSinhVien", ma_sv)
+
+
+def nhap_diem(ma_sv, ma_lop, diem_qua_trinh, diem_thi):
+    return goi_sp("sp_NhapDiem", ma_sv, ma_lop, diem_qua_trinh, diem_thi)
 
 
 def doc_view(ten_view, where_sql="", params=()):
