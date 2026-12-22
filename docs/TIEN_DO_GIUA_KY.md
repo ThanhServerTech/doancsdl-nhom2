@@ -12,8 +12,8 @@ Gạch `[x]` khi đã **chạy test và được người khác review**.
 - [x] 3 SP mẫu `sp_ThemSinhVien/SuaSinhVien/XoaSinhVien` (trong `05`) + `tests/test_crud_sinhvien.py` — đã chạy test, chờ review
 - [x] `fn_QuyDoiDiem4` + `fn_TinhGPA` (trong `03`, chuyển từ TV5) + `tests/test_fn_tinhgpa.py` — đã chạy test, chờ review
 - [x] Chốt ERD cuối tuần 1 với cả nhóm (họp)
-- [ ] Chuẩn bị kịch bản so sánh **có/không khóa dòng** cho demo (dùng DB riêng, bỏ `FOR UPDATE` + CHECK sĩ số) và nêu isolation level InnoDB (mặc định REPEATABLE READ)
-- [ ] Giải thích được `SELECT ... FOR UPDATE`, thứ tự khóa SINHVIEN → LOPHOCPHAN, vì sao không deadlock
+- [x] Chuẩn bị kịch bản so sánh **có/không khóa dòng** cho demo (dùng DB riêng, bỏ `FOR UPDATE` + CHECK sĩ số) và nêu isolation level InnoDB (mặc định REPEATABLE READ)
+- [x] Giải thích được `SELECT ... FOR UPDATE`, thứ tự khóa SINHVIEN → LOPHOCPHAN, vì sao không deadlock
 
 **TV2 – Quang** (file: `06`, `08`, `09`, `backup_restore/`)
 - [x] Review `trg_KiemTraSiSo`, `trg_CapNhatSiSo_*` mà TV1 viết mẫu
@@ -30,15 +30,15 @@ Gạch `[x]` khi đã **chạy test và được người khác review**.
 - [x] Mở rộng `tests/`: mỗi quy tắc 1–9 có ca đúng + ca sai
 
 **TV4 – Long** (file: `dangky/db.py`, `views.py`, `urls.py`)
-- [ ] Đăng nhập bằng TAIKHOAN (hash mật khẩu bằng `django.contrib.auth.hashers`), phân trang theo vai trò
+- [x] Đăng nhập bằng TAIKHOAN (hash mật khẩu bằng `django.contrib.auth.hashers`), phân trang theo vai trò
 - [x] Hàm `db.py` cho các SP của TV3; CRUD danh mục; trang nhập điểm giảng viên
 - [x] Ghép mã các module, giữ `main` chạy được
 
 **TV5 – Nhi** (file: `07`, `templates/`, báo cáo, slide)
 - [x] Ghi vào báo cáo hai quy ước GPA đã chốt trong `03_functions.sql` (thang 4 theo điểm chữ; môn học lại lấy điểm cao nhất, môn rớt vẫn nằm trong mẫu số) — `fn_TinhGPA` do TV1 viết
 - [x] 3 view + `sp_ThongKeSiSo`, `sp_XepHangGPA` (RANK)
-- [ ] Giao diện: thời khóa biểu, lớp còn chỗ, bảng điểm, thống kê
-- [ ] Báo cáo Word + slide thuyết trình theo kịch bản demo
+- [x] Giao diện: thời khóa biểu, lớp còn chỗ, bảng điểm, thống kê
+- [x] Báo cáo Word + slide thuyết trình theo kịch bản demo
 
 ## Kịch bản demo (Phần 6 đề cương) – đã sẵn sàng
 
