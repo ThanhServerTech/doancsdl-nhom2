@@ -194,6 +194,7 @@ class TestXoaVaDangKyCungLuc(SinhVienCase):
         lop = "ECO101.2026-1.01"
         for lan in range(10):
             self.don_dep()
+            self.cur.execute("DELETE FROM DIEM WHERE MaLop = %s", (lop,))     # điểm seed (FK tới DANGKY) phải xóa trước
             self.cur.execute("DELETE FROM DANGKY WHERE MaLop = %s", (lop,))
             self.assertEqual(self.them()[0], 1)
 

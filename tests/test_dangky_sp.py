@@ -35,6 +35,7 @@ class DangKyTestCase(unittest.TestCase):
         self.conn = connect()
         self.cur = self.conn.cursor()
         # dọn mọi đăng ký của học kỳ 2026-1 (trigger tự giảm sĩ số) và lớp tạm của test
+        self.cur.execute("DELETE FROM DIEM WHERE MaLop LIKE '%.2026-1.%'")   # điểm seed (FK tới DANGKY) phải xóa trước
         self.cur.execute("DELETE FROM DANGKY WHERE MaLop LIKE '%.2026-1.%'")
         self.cur.execute("DELETE FROM LOPHOCPHAN WHERE MaLop = 'TEST.2026-2.01'")
 
