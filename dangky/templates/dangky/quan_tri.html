@@ -1,0 +1,48 @@
+{% extends "dangky/base.html" %}
+{% block tieu_de %}Quản trị {{ dm.ten }}{% endblock %}
+{% block noi_dung %}
+<h1 class="h4 mb-3">Quản trị danh mục</h1>
+<ul class="nav nav-pills mb-3">
+  {% for k, ten in tat_ca %}
+    <li class="nav-item"><a class="nav-link {% if k == loai %}active{% endif %}" href="{% url 'quan_tri' k %}">{{ ten }}</a></li>
+  {% endfor %}
+</ul>
+
+<h2 class="h6">Thêm {{ dm.ten|lower }}</h2>
+<form method="post" action="{% url 'quan_tri_luu' loai %}" class="row g-2 mb-4">
+  {% csrf_token %}
+  <input type="hidden" name="hanh_dong" value="them">
+  {% for c, nhan in cot_them %}
+    <div class="col-auto"><input class="form-control form-control-sm" name="{{ c }}" placeholder="{{ nhan }}" {% if c == 'NgaySinh' %}type="date"{% endif %}></div>
+  {% endfor %}
+  <div class="col-auto"><button class="btn btn-sm btn-primary">Thêm</button></div>
+</form>
+
+<form class="row g-2 mb-2" method="get">
+  <div class="col-auto"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Tìm theo mã"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Tìm</button></div>
+  <div class="col-auto text-muted small align-self-center">Hiển thị tối đa 200 dòng.</div>
+</form>
+
+<table class="table table-sm table-bordered bg-white align-middle">
+  <thead><tr>{% for c, nhan in cot %}<th>{{ nhan }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>
+  {% for d in dong %}
+  <tr>
+    {% for c, v in d %}
+      <td><input form="f{{ forloop.parentloop.counter }}" class="form-control form-control-sm" name="{{ c }}"
+        value="{{ v|default_if_none:'' }}" {% if c in dm.khoa %}readonly{% endif %}></td>
+    {% endfor %}
+    <td class="text-nowrap">
+      <form id="f{{ forloop.counter }}" method="post" action="{% url 'quan_tri_luu' loai %}" class="m-0">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-success" name="hanh_dong" value="sua">Lưu</button>
+        <button class="btn btn-sm btn-outline-danger" name="hanh_dong" value="xoa"
+                onclick="return confirm('Xóa dòng này?')">Xóa</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

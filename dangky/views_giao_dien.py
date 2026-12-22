@@ -172,3 +172,81 @@ def nhap_diem_luu(request):
                    request.POST.get("diem_thi", "").strip() or None)
     (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
     return redirect(f"/nhap-diem/?ma_lop={ma_lop}")
+
+
+# ---------------------------------------------------------------- quản trị danh mục (chỉ ADMIN)
+# Thứ tự cột trong "cot" cũng là thứ tự tham số của SP (trừ cột trong "tu_dong" khi THÊM, vd MaLich tự tăng).
+DANH_MUC = {
+    "sinh-vien": {
+        "ten": "Sinh viên", "bang": "SINHVIEN", "khoa": ["MaSV"], "tu_dong": [],
+        "cot": [("MaSV", "Mã SV"), ("HoTen", "Họ tên"), ("NgaySinh", "Ngày sinh"), ("GioiTinh", "Giới tính"),
+                ("Email", "Email"), ("NamNhapHoc", "Năm nhập học"), ("MaKhoa", "Mã khoa")],
+        "sp": ("sp_ThemSinhVien", "sp_SuaSinhVien", "sp_XoaSinhVien"),
+    },
+    "mon-hoc": {
+        "ten": "Môn học", "bang": "MONHOC", "khoa": ["MaMon"], "tu_dong": [],
+        "cot": [("MaMon", "Mã môn"), ("TenMon", "Tên môn"), ("SoTinChi", "Số tín chỉ"),
+                ("TyLeQuaTrinh", "Tỉ lệ quá trình"), ("MaKhoa", "Mã khoa")],
+        "sp": ("sp_ThemMonHoc", "sp_SuaMonHoc", "sp_XoaMonHoc"),
+    },
+    "lop-hoc-phan": {
+        "ten": "Lớp học phần", "bang": "LOPHOCPHAN", "khoa": ["MaLop"], "tu_dong": [],
+        "cot": [("MaLop", "Mã lớp"), ("MaMon", "Mã môn"), ("MaHK", "Học kỳ"), ("MaGV", "Mã GV"),
+                ("Nhom", "Nhóm"), ("SiSoToiDa", "Sĩ số tối đa")],
+        "sp": ("sp_ThemLopHocPhan", "sp_SuaLopHocPhan", "sp_XoaLopHocPhan"),
+    },
+    "lich-hoc": {
+        "ten": "Lịch học", "bang": "LICHHOC", "khoa": ["MaLich"], "tu_dong": ["MaLich"],
+        "cot": [("MaLich", "Mã lịch"), ("MaLop", "Mã lớp"), ("MaPhong", "Phòng"), ("Thu", "Thứ (2-8)"),
+                ("TietBatDau", "Tiết bắt đầu"), ("SoTiet", "Số tiết")],
+        "sp": ("sp_ThemLichHoc", "sp_SuaLichHoc", "sp_XoaLichHoc"),
+    },
+}
+
+
+def _gia_tri(request, ten):
+    return request.POST.get(ten, "").strip() or None
+
+
+@_can_dang_nhap("ADMIN")
+def quan_tri(request, loai):
+    dm = DANH_MUC.get(loai)
+    if dm is None:
+        return redirect("quan_tri", loai="sinh-vien")
+    ten_cot = [c for c, _ in dm["cot"]]
+    q = request.GET.get("q", "").strip()
+    sql = f"SELECT {', '.join(ten_cot)} FROM {dm['bang']}"
+    tham_so = []
+    if q:
+        sql += f" WHERE {ten_cot[0] if not dm['tu_dong'] else ten_cot[1]} LIKE %s"
+        tham_so.append(f"%{q}%")
+    sql += f" ORDER BY {', '.join(dm['khoa'])} LIMIT 200"
+    with connection.cursor() as cur:
+        cur.execute(sql, tham_so)
+        dong = [list(zip(ten_cot, r)) for r in cur.fetchall()]
+    return render(request, "dangky/quan_tri.html", {
+        "loai": loai, "dm": dm, "dong": dong, "q": q,
+        "cot": dm["cot"], "tat_ca": [(k, v["ten"]) for k, v in DANH_MUC.items()],
+        "cot_them": [(c, n) for c, n in dm["cot"] if c not in dm["tu_dong"]],
+    })
+
+
+@require_POST
+@_can_dang_nhap("ADMIN")
+def quan_tri_luu(request, loai):
+    dm = DANH_MUC.get(loai)
+    if dm is None:
+        return redirect("quan_tri", loai="sinh-vien")
+    hanh_dong = request.POST.get("hanh_dong")
+    them, sua, xoa = dm["sp"]
+    if hanh_dong == "them":
+        kq = db.goi_sp(them, *[_gia_tri(request, c) for c, _ in dm["cot"] if c not in dm["tu_dong"]])
+    elif hanh_dong == "sua":
+        kq = db.goi_sp(sua, *[_gia_tri(request, c) for c, _ in dm["cot"]])
+    elif hanh_dong == "xoa":
+        kq = db.goi_sp(xoa, *[_gia_tri(request, c) for c in dm["khoa"]])
+    else:
+        messages.error(request, "Thao tác không hợp lệ")
+        return redirect("quan_tri", loai=loai)
+    (messages.success if kq.thanh_cong else messages.error)(request, kq.thong_bao)
+    return redirect("quan_tri", loai=loai)

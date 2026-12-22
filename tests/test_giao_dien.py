@@ -127,5 +127,71 @@ class TestGiaoDien(unittest.TestCase):
         self.assertIn("Đăng nhập", r.content.decode())
 
 
+class TestQuanTriDanhMuc(unittest.TestCase):
+    """Trang quản trị danh mục (chỉ ADMIN): thêm / sửa / xóa qua SP, thông báo lấy từ CSDL."""
+
+    def setUp(self):
+        sql("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testqt\\_%%'")
+        sql("DELETE FROM MONHOC WHERE MaMon = 'QTTEST1'")
+        h = make_password(MAT_KHAU)
+        sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro) VALUES ('testqt_admin', %s, 'ADMIN')", (h,))
+        sv = sql("SELECT MaSV FROM SINHVIEN LIMIT 1")[0][0]
+        sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro, MaSV) VALUES ('testqt_sv', %s, 'SINHVIEN', %s)", (h, sv))
+        self.khoa = sql("SELECT MaKhoa FROM KHOA LIMIT 1")[0][0]
+
+    def tearDown(self):
+        sql("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testqt\\_%%'")
+        sql("DELETE FROM MONHOC WHERE MaMon = 'QTTEST1'")
+
+    def dang_nhap(self, ten):
+        c = Client()
+        c.post("/dang-nhap/", {"ten": ten, "mat_khau": MAT_KHAU}, **H)
+        return c
+
+    def thong_bao(self, c, r):
+        return c.get(r["Location"], **H).content.decode()
+
+    def test_cac_trang_danh_muc_mo_duoc(self):
+        c = self.dang_nhap("testqt_admin")
+        for loai in ["sinh-vien", "mon-hoc", "lop-hoc-phan", "lich-hoc"]:
+            r = c.get(f"/quan-tri/{loai}/", **H)
+            self.assertEqual(r.status_code, 200, loai)
+        self.assertEqual(c.get("/quan-tri/mon-hoc/", {"q": "INT"}, **H).status_code, 200)
+
+    def test_them_sua_xoa_mon_hoc(self):
+        c = self.dang_nhap("testqt_admin")
+        du_lieu = {"hanh_dong": "them", "MaMon": "QTTEST1", "TenMon": "Môn thử", "SoTinChi": "3",
+                   "TyLeQuaTrinh": "0.4", "MaKhoa": self.khoa}
+        r = c.post("/quan-tri/mon-hoc/luu/", du_lieu, **H)
+        self.assertIn("Thêm môn học thành công", self.thong_bao(c, r))
+        r = c.post("/quan-tri/mon-hoc/luu/", du_lieu, **H)  # trùng mã -> CSDL từ chối
+        self.assertNotIn("thành công", self.thong_bao(c, r))
+        r = c.post("/quan-tri/mon-hoc/luu/", dict(du_lieu, hanh_dong="sua", TenMon="Tên mới"), **H)
+        self.assertIn("thành công", self.thong_bao(c, r))
+        self.assertEqual(sql("SELECT TenMon FROM MONHOC WHERE MaMon = 'QTTEST1'")[0][0], "Tên mới")
+        r = c.post("/quan-tri/mon-hoc/luu/", {"hanh_dong": "xoa", "MaMon": "QTTEST1"}, **H)
+        self.assertIn("thành công", self.thong_bao(c, r))
+        self.assertEqual(sql("SELECT COUNT(*) FROM MONHOC WHERE MaMon = 'QTTEST1'")[0][0], 0)
+
+    def test_khong_xoa_duoc_mon_con_lop(self):
+        c = self.dang_nhap("testqt_admin")
+        ma_mon = sql("SELECT MaMon FROM LOPHOCPHAN LIMIT 1")[0][0]
+        r = c.post("/quan-tri/mon-hoc/luu/", {"hanh_dong": "xoa", "MaMon": ma_mon}, **H)
+        self.thong_bao(c, r)
+        self.assertEqual(sql("SELECT COUNT(*) FROM MONHOC WHERE MaMon = %s", (ma_mon,))[0][0], 1)
+
+    def test_sinh_vien_khong_vao_duoc_quan_tri(self):
+        c = self.dang_nhap("testqt_sv")
+        self.assertEqual(c.get("/quan-tri/mon-hoc/", **H).status_code, 302)
+        r = c.post("/quan-tri/mon-hoc/luu/", {"hanh_dong": "them", "MaMon": "QTTEST1", "TenMon": "x",
+                                              "SoTinChi": "3", "TyLeQuaTrinh": "0.4", "MaKhoa": self.khoa}, **H)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(sql("SELECT COUNT(*) FROM MONHOC WHERE MaMon = 'QTTEST1'")[0][0], 0)
+
+    def test_loai_khong_ton_tai(self):
+        c = self.dang_nhap("testqt_admin")
+        self.assertEqual(c.get("/quan-tri/khong-co/", **H).status_code, 302)
+
+
 if __name__ == "__main__":
     unittest.main()

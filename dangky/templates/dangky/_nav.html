@@ -9,6 +9,9 @@
       <a href="{% url 'thong_ke' %}">Thống kê</a>
       <a href="{% url 'xep_hang' %}">Xếp hạng GPA</a>
     {% endif %}
+    {% if request.session.tk.vai_tro == 'ADMIN' %}
+      <a href="{% url 'quan_tri' 'sinh-vien' %}">Quản trị danh mục</a>
+    {% endif %}
     <span class="ms-auto text-muted">{{ request.session.tk.ten }} ({{ request.session.tk.vai_tro }})
       · <a href="{% url 'dang_xuat' %}">Đăng xuất</a></span>
   {% else %}

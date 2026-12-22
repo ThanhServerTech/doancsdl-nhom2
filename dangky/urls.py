@@ -18,4 +18,6 @@ urlpatterns = [
     path("xep-hang/", gd.xep_hang, name="xep_hang"),
     path("nhap-diem/", gd.nhap_diem, name="nhap_diem"),
     path("nhap-diem/luu/", gd.nhap_diem_luu, name="nhap_diem_luu"),
+    path("quan-tri/<str:loai>/", gd.quan_tri, name="quan_tri"),
+    path("quan-tri/<str:loai>/luu/", gd.quan_tri_luu, name="quan_tri_luu"),
 ]
