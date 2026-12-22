@@ -59,7 +59,7 @@ JOIN LOPHOCPHAN lhp ON lhp.MaLop = dk.MaLop
 JOIN MONHOC mh ON mh.MaMon = lhp.MaMon
 LEFT JOIN DIEM d ON d.MaSV = dk.MaSV AND d.MaLop = dk.MaLop;
 
--- 4. Thống kê sĩ số theo học kỳ (kèm tổng ROLLUP)
+-- 4. Thống kê sĩ số theo học kỳ (60 lớp + 5 khoa + 1 tổng = 66 dòng khi đủ dữ liệu)
 DROP PROCEDURE IF EXISTS sp_ThongKeSiSo;
 DELIMITER $$
 CREATE PROCEDURE sp_ThongKeSiSo(IN p_MaHK VARCHAR(10))
@@ -67,7 +67,7 @@ BEGIN
     SELECT
         COALESCE(kh.MaKhoa, 'TONG_CONG') AS MaKhoa,
         lhp.MaLop,
-        mh.TenMon,
+        IF(COUNT(DISTINCT lhp.MaLop) = 1, MAX(mh.TenMon), NULL) AS TenMon,
         SUM(lhp.SiSoHienTai) AS SiSoHienTai,
         SUM(lhp.SiSoToiDa) AS SiSoToiDa,
         ROUND(
@@ -82,7 +82,7 @@ BEGIN
     JOIN GIANGVIEN gv ON gv.MaGV = lhp.MaGV
     JOIN KHOA kh ON kh.MaKhoa = gv.MaKhoa
     WHERE (p_MaHK IS NULL OR lhp.MaHK = p_MaHK)
-    GROUP BY kh.MaKhoa, lhp.MaLop, mh.TenMon WITH ROLLUP;
+    GROUP BY kh.MaKhoa, lhp.MaLop WITH ROLLUP;
 END$$
 DELIMITER ;
 
@@ -98,6 +98,7 @@ BEGIN
         fn_TinhGPA(sv.MaSV) AS GPA,
         RANK() OVER (ORDER BY fn_TinhGPA(sv.MaSV) DESC) AS XepHang
     FROM SINHVIEN sv
-    WHERE (p_MaKhoa IS NULL OR sv.MaKhoa = p_MaKhoa);
+    WHERE (p_MaKhoa IS NULL OR sv.MaKhoa = p_MaKhoa)
+    ORDER BY XepHang, MaSV;
 END$$
 DELIMITER ;
