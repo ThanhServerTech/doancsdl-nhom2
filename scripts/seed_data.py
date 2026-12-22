@@ -4,6 +4,11 @@ Chạy sau khi đã dựng CSDL đầy đủ (bao gồm trigger):
     python scripts/build_db.py --reset
     python scripts/seed_data.py
 
+THỨ TỰ CHẠY (quan trọng): build -> test -> seed.
+Test của TV1/TV3 xóa đăng ký + điểm học kỳ 2026-1, nên chạy test SAU khi seed sẽ làm mất dữ liệu seed.
+Muốn có dữ liệu để demo thì chạy seed_data.py SAU CÙNG (hoặc chạy lại nó sau khi test).
+Seed cũng tạo vài tài khoản đăng nhập demo trong TAIKHOAN (xem README, mục "Tài khoản demo").
+
 Script có thể chạy lại: chỉ xóa các dòng do script tạo (mã có tiền tố QTV3),
 không xóa dữ liệu mẫu gốc của nhóm. random.seed cố định để kết quả tái lập.
 Đăng ký được tạo qua sp_DangKyHocPhan để mọi quy tắc nghiệp vụ/trigger được áp dụng.
@@ -23,6 +28,11 @@ from config.env import db_config  # noqa: E402
 
 SEED = 2026
 
+# Tài khoản demo cho TAIKHOAN. Mật khẩu CHỈ để demo/đồ án, được ghi công khai trong README.
+# Không dùng mật khẩu thật của ai vào đây.
+DEMO_PASSWORD = "Demo@2026"
+DEMO_PREFIX = "demo_"
+
 
 def call_register(cur, ma_sv: str, ma_lop: str) -> bool:
     cur.execute("CALL sp_DangKyHocPhan(%s, %s, @kq, @tb)", (ma_sv, ma_lop))
@@ -31,8 +41,51 @@ def call_register(cur, ma_sv: str, ma_lop: str) -> bool:
     return bool(result and result[0] == 1)
 
 
+def hash_password(raw: str) -> str:
+    """Băm mật khẩu bằng chính hàm của Django (cùng định dạng mà check_password của ứng dụng đọc được)."""
+    from django.conf import settings
+
+    if not settings.configured:
+        settings.configure()  # make_password chỉ cần cấu hình mặc định, không cần chạy cả dự án Django
+    from django.contrib.auth.hashers import make_password
+
+    return make_password(raw)
+
+
+def seed_demo_accounts(cur, sv_chua_dang_ky, sinh_vien_co_diem, giang_vien, password: str = DEMO_PASSWORD,
+                       prefix: str = DEMO_PREFIX):
+    """Tạo lại các tài khoản demo (xóa cũ theo tiền tố rồi thêm mới) và trả về danh sách (user, vai trò).
+
+    - <prefix>admin : ADMIN (không gắn SV/GV)
+    - <prefix>gv1/gv2 : GIANGVIEN, gắn 2 giảng viên đầu của danh sách `giang_vien` (seed chọn 2 GV dạy nhiều lớp nhất)
+    - <prefix>sv1 : SINHVIEN gắn `sv_chua_dang_ky` (chưa đăng ký môn nào -> demo đăng ký từ đầu)
+    - <prefix>sv2/sv3 : SINHVIEN gắn 2 sinh viên đầu của `sinh_vien_co_diem` (đã có đăng ký + điểm: demo bảng điểm, GPA)
+    Dùng người do seed tạo (mã QTV3...) chứ không dùng SV001/GV01...: các test của nhóm đã dùng những mã đó cho TAIKHOAN
+    (UNIQUE(MaSV)/UNIQUE(MaGV) sẽ làm test_taikhoan lỗi nếu seed chiếm trước).
+    Mỗi tài khoản băm riêng (salt khác nhau). Quy tắc vai trò <-> MaSV/MaGV do trigger trg_KiemTraTaiKhoan_* kiểm tra.
+    """
+    cur.execute("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE %s", (prefix.replace("_", "\\_") + "%",))
+    sv2, sv3 = sinh_vien_co_diem[:2]
+    gv1, gv2 = giang_vien[:2]
+    accounts = [
+        (prefix + "admin", "ADMIN", None, None),
+        (prefix + "gv1", "GIANGVIEN", None, gv1),
+        (prefix + "gv2", "GIANGVIEN", None, gv2),
+        (prefix + "sv1", "SINHVIEN", sv_chua_dang_ky, None),
+        (prefix + "sv2", "SINHVIEN", sv2, None),
+        (prefix + "sv3", "SINHVIEN", sv3, None),
+    ]
+    for ten, vai_tro, ma_sv, ma_gv in accounts:
+        cur.execute(
+            "INSERT INTO TAIKHOAN(TenDangNhap,MatKhauHash,VaiTro,MaSV,MaGV) VALUES(%s,%s,%s,%s,%s)",
+            (ten, hash_password(password), vai_tro, ma_sv, ma_gv),
+        )
+    return [(a[0], a[1]) for a in accounts]
+
+
 def clear_previous(cur):
     """Dọn đúng dữ liệu do script sinh, theo thứ tự khóa ngoại."""
+    cur.execute("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'demo\\_%'")  # trước SINHVIEN vì có khóa ngoại tới SINHVIEN
     cur.execute("DELETE d FROM DIEM d JOIN DANGKY k ON k.MaSV=d.MaSV AND k.MaLop=d.MaLop WHERE k.MaSV LIKE 'QTV3SV%'")
     cur.execute("DELETE FROM DANGKY WHERE MaSV LIKE 'QTV3SV%'")
     cur.execute("DELETE FROM LICHHOC WHERE MaLop LIKE 'QTV3%'")
@@ -150,7 +203,11 @@ def main():
 
             # Mỗi SV thử các lớp theo thứ tự ngẫu nhiên đến khi chạm trần tín chỉ.
             # SP sẽ tự từ chối trùng lịch, vượt tín chỉ, trùng môn, hết chỗ hoặc thiếu tiên quyết.
-            cur.execute("SELECT MaSV FROM SINHVIEN WHERE MaSV LIKE 'QTV3SV%' ORDER BY MaSV")
+            # Sinh viên seed CUỐI CÙNG được giữ lại KHÔNG đăng ký môn nào, để demo_sv1 đăng ký từ đầu
+            # (các SV seed khác đã chạm trần tín chỉ nên không đăng ký thêm được).
+            cur.execute("SELECT MAX(MaSV) FROM SINHVIEN WHERE MaSV LIKE 'QTV3SV%%'")
+            sv_chua_dang_ky = cur.fetchone()[0]
+            cur.execute("SELECT MaSV FROM SINHVIEN WHERE MaSV LIKE 'QTV3SV%%' AND MaSV <> %s ORDER BY MaSV", (sv_chua_dang_ky,))
             student_ids = [r[0] for r in cur.fetchall()]
             cur.execute("SELECT MaLop FROM LOPHOCPHAN WHERE MaHK='2026-1' ORDER BY MaLop")
             class_ids = [r[0] for r in cur.fetchall()]
@@ -180,11 +237,20 @@ def main():
                 grade_rows.append((ma_sv, ma_lop, process, exam))
             cur.executemany("INSERT INTO DIEM(MaSV,MaLop,DiemQuaTrinh,DiemThi) VALUES(%s,%s,%s,%s)", grade_rows)
             conn.commit()
+
+            # Tài khoản đăng nhập demo cho TV4 (chọn 2 SV có điểm để demo bảng điểm).
+            cur.execute("SELECT DISTINCT MaSV FROM DIEM WHERE MaSV LIKE 'QTV3SV%' ORDER BY MaSV LIMIT 2")
+            sv_co_diem = [r[0] for r in cur.fetchall()]
+            cur.execute("SELECT MaGV FROM LOPHOCPHAN WHERE MaLop LIKE 'QTV3%' GROUP BY MaGV ORDER BY COUNT(*) DESC, MaGV LIMIT 2")
+            giang_vien = [r[0] for r in cur.fetchall()]
+            accounts = seed_demo_accounts(cur, sv_chua_dang_ky, sv_co_diem, giang_vien)
+            conn.commit()
             print("Tạo dữ liệu TV3 hoàn tất.")
             print(f"  Khoa: 5 | Sinh viên: {len(student_ids)+5} | Giảng viên: {len(teachers)+3}")
             print(f"  Môn học: {len(subjects)+6} | Lớp học phần: {len(class_rows)+8}")
             print(f"  Lượt đăng ký thử: {attempted} | Thành công: {accepted}")
             print(f"  Dòng điểm đã nhập: {len(grade_rows)} (DiemTongKet do trigger tính)")
+            print(f"  Tài khoản demo: {', '.join(u for u, _ in accounts)} (mật khẩu: xem README)")
             print(f"  TinChiToiDa học kỳ 2026-1 sẽ được trả về {original_credit_limit} khi script kết thúc (seed chỉ nâng tạm lên 24).")
             print("Lưu ý: số lượt đăng ký thành công phụ thuộc các quy tắc SP/trigger hiện có.")
     except Exception:

@@ -16,6 +16,19 @@ python manage.py runserver
 
 ## Tài liệu
 
+## Tài khoản demo
+
+Sau khi chạy `python scripts/seed_data.py`, bảng `TAIKHOAN` có 6 tài khoản đăng nhập thử (mật khẩu chung: `Demo@2026`):
+
+| Tên đăng nhập | Vai trò |
+|---|---|
+| `demo_admin` | ADMIN |
+| `demo_gv1`, `demo_gv2` | GIANGVIEN |
+| `demo_sv1`, `demo_sv2`, `demo_sv3` | SINHVIEN |
+
+Đây chỉ là mật khẩu demo, không dùng cho dữ liệu thật.
+
+
 | File | Nội dung |
 |---|---|
 | [docs/ERD.md](docs/ERD.md), `docs/ERD.png` | Sơ đồ ERD 12 bảng |
