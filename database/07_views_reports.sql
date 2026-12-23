@@ -87,18 +87,35 @@ END$$
 DELIMITER ;
 
 -- 5. Xếp hạng GPA (toàn trường nếu p_MaKhoa IS NULL)
+-- Không viết RANK() OVER (ORDER BY fn_TinhGPA(...)): fn_TinhGPA đọc dữ liệu nên không phải hàm xác định
+-- (DETERMINISTIC), và một số bản MySQL mới từ chối cửa sổ có ORDER BY là lời gọi hàm không xác định
+-- (lỗi 3587). Cách làm vững: tính GPA MỘT LẦN ra bảng tạm, rồi xếp hạng theo CỘT GPA của bảng tạm.
+-- Bảng tạm chỉ tồn tại trong phiên kết nối hiện tại và bị xóa ngay khi xong; CREATE/DROP TEMPORARY TABLE
+-- không gây COMMIT ngầm. Sinh viên chưa có điểm có GPA NULL, đứng cuối và cùng hạng với nhau.
 DROP PROCEDURE IF EXISTS sp_XepHangGPA;
 DELIMITER $$
 CREATE PROCEDURE sp_XepHangGPA(IN p_MaKhoa VARCHAR(10))
 BEGIN
+    DROP TEMPORARY TABLE IF EXISTS tmp_xephang_gpa;
+
+    CREATE TEMPORARY TABLE tmp_xephang_gpa AS
+        SELECT
+            sv.MaSV,
+            sv.HoTen,
+            sv.MaKhoa,
+            fn_TinhGPA(sv.MaSV) AS GPA
+        FROM SINHVIEN sv
+        WHERE (p_MaKhoa IS NULL OR sv.MaKhoa = p_MaKhoa);
+
     SELECT
-        sv.MaSV,
-        sv.HoTen,
-        sv.MaKhoa,
-        fn_TinhGPA(sv.MaSV) AS GPA,
-        RANK() OVER (ORDER BY fn_TinhGPA(sv.MaSV) DESC) AS XepHang
-    FROM SINHVIEN sv
-    WHERE (p_MaKhoa IS NULL OR sv.MaKhoa = p_MaKhoa)
-    ORDER BY XepHang, MaSV;
+        t.MaSV,
+        t.HoTen,
+        t.MaKhoa,
+        t.GPA,
+        RANK() OVER (ORDER BY t.GPA DESC) AS XepHang
+    FROM tmp_xephang_gpa t
+    ORDER BY XepHang, t.MaSV;
+
+    DROP TEMPORARY TABLE tmp_xephang_gpa;
 END$$
 DELIMITER ;
