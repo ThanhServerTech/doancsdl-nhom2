@@ -1,4 +1,5 @@
 """Cấu hình Django cho đồ án CSDL - Hệ thống đăng ký học phần (DT04)."""
+import os
 from pathlib import Path
 
 import pymysql
@@ -13,7 +14,8 @@ pymysql.install_as_MySQLdb()
 load_env()
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "doi-khoa-nay-khi-trien-khai-that"   # chỉ để chạy demo cục bộ
+# Phiên đăng nhập là cookie ký bằng khóa này: khi triển khai thật phải đặt DJANGO_SECRET_KEY trong .env.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "doi-khoa-nay-khi-trien-khai-that")   # mặc định chỉ để demo cục bộ
 DEBUG = True
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 

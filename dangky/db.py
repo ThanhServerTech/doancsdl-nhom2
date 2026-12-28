@@ -18,10 +18,16 @@ def goi_sp(ten_sp, *tham_so):
     """Gọi `CALL ten_sp(<tham_so>, @kq, @tb)` rồi đọc 2 biến OUT."""
     dau_cham = ", ".join(["%s"] * len(tham_so))
     sep = ", " if tham_so else ""
-    with connection.cursor() as cur:
-        cur.execute(f"CALL {ten_sp}({dau_cham}{sep}@kq, @tb)", tham_so)
-        cur.execute("SELECT @kq, @tb")
-        kq, tb = cur.fetchone()
+    try:
+        with connection.cursor() as cur:
+            cur.execute(f"CALL {ten_sp}({dau_cham}{sep}@kq, @tb)", tham_so)
+            cur.execute("SELECT @kq, @tb")
+            kq, tb = cur.fetchone()
+    except DatabaseError as exc:
+        # Lỗi xảy ra TRƯỚC khi SP chạy (vd điền chữ vào ô số, ngày sai, chuỗi quá dài): MySQL từ chối ép kiểu
+        # tham số. Hiện thông báo thay vì để trang báo lỗi 500.
+        msg = exc.args[1] if len(exc.args) > 1 else str(exc)
+        return KetQua(thanh_cong=False, thong_bao=f"Dữ liệu nhập không hợp lệ: {msg}")
     return KetQua(thanh_cong=(kq == 1), thong_bao=tb or "")
 
 

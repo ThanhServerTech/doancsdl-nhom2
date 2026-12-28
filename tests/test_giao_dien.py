@@ -26,6 +26,25 @@ def sql(cau, tham_so=None):
         return cur.fetchall() if cur.description else None
 
 
+def tam_go_tai_khoan(ma_sv=(), ma_gv=()):
+    """Gỡ tạm các TAIKHOAN đang gắn với những MaSV/MaGV này (mỗi SV/GV chỉ được có 1 tài khoản, UNIQUE).
+
+    Trả về các dòng đã gỡ để trả lại bằng khoi_phuc_tai_khoan(): nhờ vậy test chạy được cả khi DB đã seed
+    và không làm mất tài khoản demo do scripts/seed_data.py tạo.
+    """
+    da_go = []
+    for cot, gia_tri in (("MaSV", ma_sv), ("MaGV", ma_gv)):
+        for v in gia_tri:
+            da_go += list(sql(f"SELECT TenDangNhap, MatKhauHash, VaiTro, MaSV, MaGV FROM TAIKHOAN WHERE {cot} = %s", (v,)))
+            sql(f"DELETE FROM TAIKHOAN WHERE {cot} = %s", (v,))
+    return da_go
+
+
+def khoi_phuc_tai_khoan(da_go):
+    for r in da_go:
+        sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro, MaSV, MaGV) VALUES (%s, %s, %s, %s, %s)", r)
+
+
 class TestGiaoDien(unittest.TestCase):
     def setUp(self):
         # lấy một dòng điểm có sẵn: (sinh viên, lớp, giảng viên của lớp đó)
@@ -35,6 +54,10 @@ class TestGiaoDien(unittest.TestCase):
         self.gv_khac = sql("SELECT MaGV FROM GIANGVIEN WHERE MaGV <> %s LIMIT 1", (self.ma_gv,))[0][0]
         self.sv_khac = sql("SELECT MaSV FROM SINHVIEN WHERE MaSV <> %s ORDER BY MaSV LIMIT 1", (self.ma_sv,))[0][0]
         sql("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testgd\\_%%'")
+        da_go = tam_go_tai_khoan(ma_sv=[self.ma_sv], ma_gv=[self.ma_gv, self.gv_khac])
+        # addCleanup chạy cả khi setUp lỡ lỗi giữa chừng nên không để lại dữ liệu rác
+        self.addCleanup(khoi_phuc_tai_khoan, da_go)
+        self.addCleanup(sql, "DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testgd\\_%%'")
         h = make_password(MAT_KHAU)
         sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro, MaSV) VALUES ('testgd_sv', %s, 'SINHVIEN', %s)", (h, self.ma_sv))
         sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro, MaGV) VALUES ('testgd_gv', %s, 'GIANGVIEN', %s)", (h, self.ma_gv))
@@ -42,7 +65,6 @@ class TestGiaoDien(unittest.TestCase):
         sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro) VALUES ('testgd_admin', %s, 'ADMIN')", (h,))
 
     def tearDown(self):
-        sql("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testgd\\_%%'")
         # trả điểm về như cũ nếu test có sửa
         sql("UPDATE DIEM SET DiemQuaTrinh = %s, DiemThi = %s WHERE MaSV = %s AND MaLop = %s",
             (self.qt, self.thi, self.ma_sv, self.ma_lop))
@@ -109,12 +131,24 @@ class TestGiaoDien(unittest.TestCase):
         html = c.get(r["Location"], **H).content.decode()
         self.assertIn("0 đến 10", html)
 
+    def test_nhap_diem_gia_tri_khong_phai_so_khong_gay_loi_500(self):
+        c = self.dang_nhap("testgd_gv")
+        r = c.post("/nhap-diem/luu/", {"ma_lop": self.ma_lop, "ma_sv": self.ma_sv, "diem_qt": "abc", "diem_thi": "5"}, **H)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("Dữ liệu nhập không hợp lệ", c.get(r["Location"], **H).content.decode())
+
     def test_giang_vien_khong_nhap_duoc_lop_cua_nguoi_khac(self):
         c = self.dang_nhap("testgd_gv2")
         r = c.post("/nhap-diem/luu/", {"ma_lop": self.ma_lop, "ma_sv": self.ma_sv, "diem_qt": "1", "diem_thi": "1"}, **H)
         self.assertEqual(r.status_code, 302)
         qt, thi = sql("SELECT DiemQuaTrinh, DiemThi FROM DIEM WHERE MaSV=%s AND MaLop=%s", (self.ma_sv, self.ma_lop))[0]
         self.assertEqual((qt, thi), (self.qt, self.thi))  # điểm không đổi
+
+    def test_dang_nhap_khong_chuyen_sang_trang_la(self):
+        for dich, mong_doi in [("https://evil.example.com/", "/"), ("//evil.example.com", "/"), ("/thong-ke/", "/thong-ke/")]:
+            r = Client().post("/dang-nhap/?next=" + dich, {"ten": "testgd_admin", "mat_khau": MAT_KHAU}, **H)
+            self.assertEqual(r.status_code, 302)
+            self.assertEqual(r["Location"], mong_doi, dich)
 
     def test_dang_xuat(self):
         c = self.dang_nhap("testgd_admin")
@@ -133,15 +167,15 @@ class TestQuanTriDanhMuc(unittest.TestCase):
     def setUp(self):
         sql("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testqt\\_%%'")
         sql("DELETE FROM MONHOC WHERE MaMon = 'QTTEST1'")
+        sv = sql("SELECT MaSV FROM SINHVIEN ORDER BY MaSV LIMIT 1")[0][0]
+        da_go = tam_go_tai_khoan(ma_sv=[sv])
+        self.addCleanup(khoi_phuc_tai_khoan, da_go)
+        self.addCleanup(sql, "DELETE FROM MONHOC WHERE MaMon = 'QTTEST1'")
+        self.addCleanup(sql, "DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testqt\\_%%'")
         h = make_password(MAT_KHAU)
         sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro) VALUES ('testqt_admin', %s, 'ADMIN')", (h,))
-        sv = sql("SELECT MaSV FROM SINHVIEN LIMIT 1")[0][0]
         sql("INSERT INTO TAIKHOAN (TenDangNhap, MatKhauHash, VaiTro, MaSV) VALUES ('testqt_sv', %s, 'SINHVIEN', %s)", (h, sv))
         self.khoa = sql("SELECT MaKhoa FROM KHOA LIMIT 1")[0][0]
-
-    def tearDown(self):
-        sql("DELETE FROM TAIKHOAN WHERE TenDangNhap LIKE 'testqt\\_%%'")
-        sql("DELETE FROM MONHOC WHERE MaMon = 'QTTEST1'")
 
     def dang_nhap(self, ten):
         c = Client()
@@ -187,6 +221,20 @@ class TestQuanTriDanhMuc(unittest.TestCase):
                                               "SoTinChi": "3", "TyLeQuaTrinh": "0.4", "MaKhoa": self.khoa}, **H)
         self.assertEqual(r.status_code, 302)
         self.assertEqual(sql("SELECT COUNT(*) FROM MONHOC WHERE MaMon = 'QTTEST1'")[0][0], 0)
+
+    def test_gia_tri_sai_kieu_khong_gay_loi_500(self):
+        c = self.dang_nhap("testqt_admin")
+        for loai, du_lieu in [
+            ("mon-hoc", {"hanh_dong": "them", "MaMon": "QTTEST1", "TenMon": "x", "SoTinChi": "abc",
+                         "TyLeQuaTrinh": "0.4", "MaKhoa": self.khoa}),
+            ("sinh-vien", {"hanh_dong": "them", "MaSV": "QTTEST1", "HoTen": "x", "NgaySinh": "khong-phai-ngay",
+                           "GioiTinh": "Nam", "Email": "a@b.vn", "NamNhapHoc": "2025", "MaKhoa": self.khoa}),
+            ("lich-hoc", {"hanh_dong": "them", "MaLop": "x", "MaPhong": "x", "Thu": "abc",
+                          "TietBatDau": "1", "SoTiet": "2"}),
+        ]:
+            r = c.post(f"/quan-tri/{loai}/luu/", du_lieu, **H)
+            self.assertEqual(r.status_code, 302, loai)
+            self.assertNotIn("thành công", self.thong_bao(c, r), loai)
 
     def test_loai_khong_ton_tai(self):
         c = self.dang_nhap("testqt_admin")

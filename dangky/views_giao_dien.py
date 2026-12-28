@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.hashers import check_password
 from django.db import connection
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import db
@@ -29,7 +30,11 @@ def dang_nhap(request):
         if tk and check_password(mat_khau, tk[1]):
             request.session["tk"] = {"ten": tk[0], "vai_tro": tk[2], "ma_sv": tk[3], "ma_gv": tk[4]}
             messages.success(request, f"Xin chào {tk[0]}")
-            return redirect(request.GET.get("next") or "trang_dang_ky")
+            dich = request.GET.get("next", "")
+            # chỉ chuyển tiếp tới trang trong chính website này (tránh "open redirect" sang trang lạ)
+            if not url_has_allowed_host_and_scheme(dich, allowed_hosts={request.get_host()}):
+                dich = ""
+            return redirect(dich or "trang_dang_ky")
         messages.error(request, "Sai tên đăng nhập hoặc mật khẩu")
     return render(request, "dangky/dang_nhap.html")
 

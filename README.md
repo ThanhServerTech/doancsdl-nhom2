@@ -14,8 +14,6 @@ python -m unittest discover -s tests -v
 python manage.py runserver
 ```
 
-## Tài liệu
-
 ## Tài khoản demo
 
 Sau khi chạy `python scripts/seed_data.py`, bảng `TAIKHOAN` có 6 tài khoản đăng nhập thử (mật khẩu chung: `Demo@2026`):
@@ -28,6 +26,7 @@ Sau khi chạy `python scripts/seed_data.py`, bảng `TAIKHOAN` có 6 tài kho�
 
 Đây chỉ là mật khẩu demo, không dùng cho dữ liệu thật.
 
+## Tài liệu
 
 | File | Nội dung |
 |---|---|
@@ -47,11 +46,13 @@ tests/      unittest chạy trên DB thật
 docs/       ERD, 3NF, checklist
 ```
 
-## Hiện trạng khung (TV1 đã dựng)
+## Hiện trạng
 
-- Xong và đã test: lược đồ 12 bảng, `sp_DangKyHocPhan`, `sp_HuyDangKy`, 3 trigger trên DANGKY, 4 function nền, dữ liệu mẫu nhỏ, luồng web đăng ký/hủy, 18 ca test (gồm đăng ký đồng thời).
-- Khung có hướng dẫn, chờ từng người làm: xem phần TODO ở đầu mỗi file `database/05`–`09` và `docs/TIEN_DO_GIUA_KY.md`.
-- Khung được chạy thử trên **MariaDB 10.11**, chưa chạy trên MySQL 8. Ai cài MySQL 8 trước hãy chạy `build_db.py --reset` + test và báo kết quả cho TV1.
+- **CSDL:** lược đồ 12 bảng, 9 trigger, các function, SP đăng ký/hủy, SP thêm/sửa/xóa danh mục, `sp_NhapDiem`, 3 view + 2 SP báo cáo, index, 3 role MySQL, script backup/restore. Chạy `python scripts/check_progress.py` để xem số đối tượng đã tạo.
+- **Web (Django, chỉ gọi SP/View):** đăng ký/hủy học phần, đăng nhập theo vai trò, thời khóa biểu, lớp còn chỗ, bảng điểm, thống kê, xếp hạng GPA, nhập điểm (giảng viên), quản trị danh mục (admin).
+- **Kiểm thử:** `python manage.py test tests` (khoảng 195 ca, gồm đăng ký đồng thời). Đã chạy đạt trên **MariaDB 10.11** và **MySQL 8.0**.
+- **Thứ tự khi chuẩn bị demo:** `build_db.py --reset` → chạy test → `seed_data.py`. Một số test xóa dữ liệu đăng ký nên chạy test **sau** khi seed sẽ làm mất dữ liệu seed.
+- **Chạy web:** `python manage.py runserver` rồi mở http://127.0.0.1:8000/ (đăng nhập bằng tài khoản demo ở trên; trang `/` đăng ký học phần không cần đăng nhập).
 
 ## Lỗi thường gặp
 
