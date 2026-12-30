@@ -50,16 +50,3 @@
 ## 3. Khi có xung đột (conflict)
 
 GitHub Desktop sẽ báo "conflicted files" khi *Update from main* hoặc khi gộp. Mở file trong VS Code, giữ phần đúng giữa các dấu `<<<<<<<` `=======` `>>>>>>>`, xóa các dấu đó, lưu, rồi *Commit merge*. Chưa chắc thì nhắn TV1 – đừng chọn bừa vì có thể mất code của bạn khác. Cách tránh tốt nhất: đúng quy tắc sở hữu file ở mục 0.
-
-## 4. Dùng Claude trong nhóm
-
-GitHub Desktop chỉ là giao diện cho Git, Claude không "cắm" trực tiếp vào nó. Cách kết hợp thực tế:
-
-- **File `CLAUDE.md` ở gốc repo** là bản mô tả dự án cho Claude (đề tài, quy tắc, ai làm file nào, lệnh chạy). Công cụ Claude chạy trên máy/trong thư mục repo sẽ tự đọc file này; nếu bạn chat với Claude trên web thì dán nội dung file đó vào đầu cuộc trò chuyện (kèm file SQL đang làm).
-- **Mỗi người dùng Claude cho phần của mình**, rồi tự chạy `build_db.py --reset` + test. Code Claude viết **chưa đúng cho đến khi test đạt**; và bạn phải giải thích được từng dòng khi bảo vệ.
-- **Mẫu lệnh hay dùng:**
-  - "Đọc CLAUDE.md và `database/06_triggers.sql`. Tôi là TV2. Viết `trg_KiemTraLichPhongGV_Insert` theo TODO, giải thích từng dòng, rồi viết 3 ca test (đúng, trùng phòng, trùng giảng viên) vào `tests/`."
-  - "Đọc đoạn lỗi này và file SQL của tôi, chỉ ra nguyên nhân, sửa tối thiểu."
-  - "Review file này như người duyệt PR: tìm lỗi nghiệp vụ, race condition, vi phạm quy tắc trong CLAUDE.md."
-- **Đừng để Claude sửa file của người khác** và đừng đưa mật khẩu/`.env` cho Claude.
-- Nếu nhóm có người dùng được công cụ Claude chạy trong thư mục repo (có thể chạy lệnh, sửa file, tạo commit), vẫn theo đúng quy trình ở mục 2: nhánh riêng → PR → người duyệt.

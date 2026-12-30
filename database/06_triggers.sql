@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 06_triggers.sql                                 Người phụ trách: TV2
 -- TV1 đã viết BẢN MẪU 3 trigger trên DANGKY (đường găng của sp_DangKyHocPhan).
--- TV2: review, hoàn thiện và viết phần còn lại (TODO ở cuối file).
+-- TV2: review, hoàn thiện và viết phần còn lại.
 --
 -- !! MySQL KHÔNG cho một trigger gắn nhiều sự kiện (không có "AFTER INSERT OR DELETE").
 --    Đề cương ghi "INSERT/DELETE" nghĩa là phải viết 2 trigger riêng: *_Insert và *_Delete.

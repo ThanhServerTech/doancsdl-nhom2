@@ -18,22 +18,21 @@ python manage.py runserver
 
 Sau khi chạy `python scripts/seed_data.py`, bảng `TAIKHOAN` có 6 tài khoản đăng nhập thử (mật khẩu chung: `Demo@2026`):
 
-| Tên đăng nhập | Vai trò |
-|---|---|
-| `demo_admin` | ADMIN |
-| `demo_gv1`, `demo_gv2` | GIANGVIEN |
-| `demo_sv1`, `demo_sv2`, `demo_sv3` | SINHVIEN |
+| Tên đăng nhập                      | Vai trò   |
+| ---------------------------------- | --------- |
+| `demo_admin`                       | ADMIN     |
+| `demo_gv1`, `demo_gv2`             | GIANGVIEN |
+| `demo_sv1`, `demo_sv2`, `demo_sv3` | SINHVIEN  |
 
 Đây chỉ là mật khẩu demo, không dùng cho dữ liệu thật.
 
 ## Tài liệu
 
-| File | Nội dung |
-|---|---|
-| [docs/ERD.md](docs/ERD.md), `docs/ERD.png` | Sơ đồ ERD 12 bảng |
-| [docs/CHUAN_HOA_3NF.md](docs/CHUAN_HOA_3NF.md) | Phân tích phụ thuộc hàm, 3NF, 2 chỗ phi chuẩn hóa có chủ ý |
+| File                                               | Nội dung                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| [docs/ERD.md](docs/ERD.md), `docs/ERD.png`         | Sơ đồ ERD 12 bảng                                              |
+| [docs/CHUAN_HOA_3NF.md](docs/CHUAN_HOA_3NF.md)     | Phân tích phụ thuộc hàm, 3NF, 2 chỗ phi chuẩn hóa có chủ ý     |
 | [docs/TIEN_DO_GIUA_KY.md](docs/TIEN_DO_GIUA_KY.md) | Checklist từng người, kịch bản demo, câu hỏi cần chốt với thầy |
-| [CLAUDE.md](CLAUDE.md) | Ngữ cảnh dự án cho Claude |
 
 ## Cấu trúc
 
@@ -56,10 +55,10 @@ docs/       ERD, 3NF, checklist
 
 ## Lỗi thường gặp
 
-| Lỗi | Cách xử lý |
-|---|---|
-| `ERROR 1419 ... SUPER privilege and binary logging` khi tạo trigger/function | Chạy bằng `root`, hoặc `SET GLOBAL log_bin_trust_function_creators = 1;` |
-| `ERROR 1418 ... DETERMINISTIC, NO SQL, or READS SQL DATA` | Function thiếu `READS SQL DATA` |
-| `Access denied for user` | Sai `DB_USER`/`DB_PASSWORD` trong `.env` |
-| `cryptography package is required` | `pip install cryptography` |
-| Tiếng Việt thành `???` | Kết nối/bảng phải là `utf8mb4` (schema đã đặt sẵn); mở file SQL bằng UTF-8 |
+| Lỗi                                                                          | Cách xử lý                                                                 |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `ERROR 1419 ... SUPER privilege and binary logging` khi tạo trigger/function | Chạy bằng `root`, hoặc `SET GLOBAL log_bin_trust_function_creators = 1;`   |
+| `ERROR 1418 ... DETERMINISTIC, NO SQL, or READS SQL DATA`                    | Function thiếu `READS SQL DATA`                                            |
+| `Access denied for user`                                                     | Sai `DB_USER`/`DB_PASSWORD` trong `.env`                                   |
+| `cryptography package is required`                                           | `pip install cryptography`                                                 |
+| Tiếng Việt thành `???`                                                       | Kết nối/bảng phải là `utf8mb4` (schema đã đặt sẵn); mở file SQL bằng UTF-8 |

@@ -8,7 +8,7 @@
 --   sp_ThemMonHoc    sp_SuaMonHoc    sp_XoaMonHoc
 --   sp_ThemLopHocPhan sp_SuaLopHocPhan sp_XoaLopHocPhan
 --   sp_ThemLichHoc   sp_SuaLichHoc   sp_XoaLichHoc
--- LƯU Ý: sp_NhapDiem được chuyển sang Quang (TV2) theo phân công mới nhất; tài liệu repo cũ cần đồng bộ.
+-- LƯU Ý: sp_NhapDiem được chuyển sang Quang (TV2) theo phân công mới nhất.
 --
 -- KHUÔN CỦA MỘT SP (6 ý - bản mẫu bên dưới làm đúng cả 6):
 --   1. Tham số cuối là OUT p_KetQua TINYINT (1 = thành công, 0 = thất bại), OUT p_ThongBao VARCHAR(255).

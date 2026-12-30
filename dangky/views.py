@@ -1,9 +1,4 @@
-"""Luồng mẫu hoàn chỉnh: giao diện -> view -> Stored Procedure -> thông báo.
-
-KHUNG MẪU của TV1. Còn thiếu (đã giao):
-  - TV4: đăng nhập thật bằng bảng TAIKHOAN (hiện chọn mã SV bằng ô nhập để demo), CRUD danh mục,
-         trang nhập điểm cho giảng viên, gọi các SP của TV3.
-  - TV5: giao diện đẹp hơn, trang thời khóa biểu / bảng điểm / thống kê (đọc từ VIEW của TV5).
+"""Luồng mẫu hoàn chỉnh: giao diện -> view -> Stored Procedure -> thông báo..
 """
 from django.contrib import messages
 from django.db import connection
